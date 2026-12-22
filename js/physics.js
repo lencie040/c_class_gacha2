@@ -18,7 +18,7 @@ export class Balls {
           const a = i * 3, c = j * 3, dx = p[c] - p[a], dy = p[c + 1] - p[a + 1], dz = p[c + 2] - p[a + 2], l = dx * dx + dy * dy + dz * dz;
           if (l < d2 && l > 1e-9) { const m = Math.sqrt(l), k = (2 * r - m) / m / 2 * .96; if (it === 0) bang = Math.max(bang, (2 * r - m) / h); p[a] -= dx * k; p[a + 1] -= dy * k; p[a + 2] -= dz * k; p[c] += dx * k; p[c + 1] += dy * k; p[c + 2] += dz * k; }
         }
-        for (let i = 0; i < n * 3; i += 3) { p[i] = Math.min(b.x1 - r, Math.max(b.x0 + r, p[i])); p[i + 2] = Math.min(b.z1 - r, Math.max(b.z0 + r, p[i + 2])); if (p[i + 1] < b.y0 + r) { if (it === 0) bang = Math.max(bang, (b.y0 + r - p[i + 1]) / h); p[i + 1] = b.y0 + r; } }
+        for (let i = 0; i < n * 3; i += 3) { p[i] = Math.min(b.x1 - r, Math.max(b.x0 + r, p[i])); p[i + 2] = Math.min(b.z1 - r, Math.max(b.z0 + r, p[i + 2])); if (p[i + 1] < b.y0 + r) { if (it === 0) bang = Math.max(bang, (b.y0 + r - p[i + 1]) / h); p[i + 1] = b.y0 + r; } else if (p[i + 1] > b.y1 - r) p[i + 1] = b.y1 - r; }
       }
       for (let i = 0; i < n; i++) {
         const a = i * 3, floor = p[a + 1] < b.y0 + r + .012; let e = 0; const vy0 = v[a + 1];

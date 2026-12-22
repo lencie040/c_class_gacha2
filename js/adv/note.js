@@ -13,14 +13,14 @@ export function openNote(app, n, { party, change, list } = {}) {
     <dl class="gn-p">${P.map((v, k) => `<div><dt>${POWERS[k]}</dt><dd>${nf(v)}</dd></div>`).join('')}</dl>
     <ul class="gn-s">${mv.map((m, k) => `<li class="${g.lv >= m.lv ? '' : 'no'}"><i style="--c:${k === 2 ? '#e83e6b' : R.c}">${k === 2 ? '必殺' : '技' + (k + 1)}</i><div><b>${esc(m.name)}<em>${g.lv >= m.lv ? (k < 2 ? `${m.cd}秒ごと` : 'ゲージ満タンで') : `Lv${m.lv}でおぼえる`}</em></b><small>${esc(m.d)}</small></div></li>`).join('')}</ul>
     <p class="gn-r">いっしょにたおした数 <b>${nf(g.rec[0])}</b>　いちばん大きいダメージ <b>${nf(g.rec[1])}</b></p>
-    <div class="acts">${at === 0 ? '' : `<button class="btn s" data-a="oshi">推しにする</button>`}${at < 0 ? (A.p.length < 4 ? '<button class="btn s g" data-a="join">パーティに入れる</button>' : '') : '<button class="btn s b" data-a="swap">別の子とかえる</button>'}${at >= 0 && A.p.length > 1 ? '<button class="btn s w" data-a="out">はずす</button>' : ''}<button class="btn s w" data-a="stu">冒険者カード</button></div><p class="note">推し（先頭の子）は、もらえる経験値が${ADV.oshi}倍です。少ない人数で行くと、1人ずつの力と経験値が上がります。レベルと凸の強さは、冒険の中だけで使われます。ガチャ・C組・対抗戦には影響しません。</p>
+    <div class="acts">${at === 0 ? '' : `<button class="btn s" data-a="oshi">推しにする</button>`}${at < 0 ? (A.p.length < 4 ? '<button class="btn s g" data-a="join">パーティに入れる</button>' : '') : '<button class="btn s b" data-a="swap">別の子とかえる</button>'}${at >= 0 && A.p.length > 1 ? '<button class="btn s w" data-a="out">はずす</button>' : ''}<button class="btn s w" data-a="stu">冒険者カード</button></div><p class="note">推し（先頭の子）は、もらえる経験値が${ADV.oshi}倍です。少ない人数で行くと、1人ずつの力と経験値が上がります。レベルと凸の強さは、冒険の中だけで使われます。ガチャ・C組・闘技場には影響しません。</p>
     ${i >= 0 && list.length > 1 ? `<div class="pn"><button data-a="prev"${i ? '' : ' disabled'}>‹ 前の子</button><button data-a="next"${i < list.length - 1 ? '' : ' disabled'}>次の子 ›</button></div>` : ''}`;
   };
   draw(); app.info().then(x => { inf = x; if (s.isConnected) draw(); });
   s.body.addEventListener('click', e => {
     const a = e.target.closest('[data-a]')?.dataset.a, A = state(G), i = A.p.indexOf(n); if (!a) return; sfx.tap(); if (a === 'prev' || a === 'next') { n = list[list.indexOf(n) + (a === 'next' ? 1 : -1)]; draw(); s.body.scrollTop = 0; return; } if (a === 'stu') { app.openStudent(n); return; }
     if (a === 'swap') { openPick(app, { title: '別の子とかえる', sub: `<b>${esc(G.by.get(n).name)}</b>と入れかわる子をえらんでください`, not: A.p, onpick: m => { const q = [...state(G).p]; q[q.indexOf(n)] = m; change(q); n = m; draw(); } }); return; }
-    const q = A.p.filter(x => x !== n); if (a === 'oshi') { q.unshift(n); if (q.length > 4) q.splice(i < 0 ? 3 : 4, 9); toast(`<b>${esc(G.by.get(n).name)}</b>を推しにしました`); sfx.stamp(); } if (a === 'join') { q.push(n); toast(`<b>${esc(G.by.get(n).name)}</b>がパーティに入りました`); } if (a === 'out') toast('パーティからはずしました'); change(a === 'oshi' && !A.p.length ? suggest(G, n) : q); draw();
+    const q = A.p.filter(x => x !== n); if (a === 'oshi') { q.unshift(n); if (q.length > 4) q.splice(i < 0 ? 3 : 4, 9); toast(`<b>${esc(G.by.get(n).name)}</b>を推しにしました`); sfx.seal(); } if (a === 'join') { q.push(n); toast(`<b>${esc(G.by.get(n).name)}</b>がパーティに入りました`); } if (a === 'out') toast('パーティからはずしました'); change(a === 'oshi' && !A.p.length ? suggest(G, n) : q); draw();
   }); return s;
 }
 export function openPick(app, { title, sub = '', not = [], onpick }) {
