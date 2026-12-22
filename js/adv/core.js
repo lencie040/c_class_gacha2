@@ -16,7 +16,7 @@ export function createWorld({ party, quest = { i: 0, n: 0 }, zone = 0, hard = 0,
   const bridge = (x, z, m = .5) => { for (let i = 0; i < open; i++) { const B = BRIDGES[i]; if (Math.abs(x - B.x) < B.w / 2 - (B.w > B.d ? 0 : m) && Math.abs(z - B.z) < B.d / 2 - (B.w > B.d ? m : 0)) return i; } return -1; };
   const top = (x, z, i = desk(x, z, 0)) => { if (i < 0) return bridge(x, z, 0) < 0 ? null : .3; let h = 0; for (const s of solids[i]) if (s.h > h && inBox(s, x, z)) h = s.h; return h; };
   const free = (x, z) => desk(x, z) >= 0 || bridge(x, z) >= 0;
-  function move(u, dx, dz) { // 進む。高いものと机の外はよける。進めたら true
+  function move(u, dx, dz) { // 進む。高いものと島の外はよける。進めたら true
     let x = u.x + dx, z = u.z + dz; const i = desk(x, z, 0), ox = u.x, oz = u.z;
     if (i >= 0) for (let k = 0; k < 2; k++) for (const s of solids[i]) {
       if (s.h - u.gy <= STEP || (u.fly && s.h < 3.2)) continue; const px = x - s.x, pz = z - s.z, m = u.r;
