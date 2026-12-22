@@ -11,7 +11,7 @@ const D = await (await fetch('data/chars.json')).json(), G = createGame(D);
 let infoP; const info = () => (infoP ||= fetch('data/info.json').then(r => r.json()).catch(() => { infoP = null; return null; }));
 const view = $('#view'), top = $('.top'), MACH = [{ g: null, name: 'ぜんぶ', color: '#e5483a' }, ...D.groups.map((g, i) => ({ g: i, name: g.name, color: g.color }))].map(m => ({ ...m, n: G.pool(m.g).length }));
 const WIDE = matchMedia('(min-width:900px),(min-width:600px) and (max-height:520px)'); // 横に広い画面（スマホの横向きもふくむ）
-let tab = '', mi = 0, busy = false, scene, reveal;
+let tab = '', mi = 0, busy = false, ready = false, scene, reveal;
 sfx.on = !!G.S.opt.sound; sfx.vib = !!G.S.opt.vib;
 
 /* ---------- 画面の切りかえ ---------- */
@@ -38,7 +38,7 @@ function tick() { const g = G.tick(); if (g) { toast(`<b class="stamp">出席</b
 setInterval(() => { if (!document.hidden) tick(); }, 1000);
 
 /* ---------- ガチャのページ ---------- */
-$('#p-gacha').innerHTML = `<button class="g-wish" id="wish"></button><div class="g-hint" aria-hidden="true"><svg viewBox="-60 -60 120 120"><path d="M-46 20A50 50 0 0 1 36-35M36-35l-17-3M36-35l3 17"/></svg></div>
+$('#p-gacha').innerHTML = `<p class="g-load">準備中…</p><button class="g-wish" id="wish"></button><div class="g-hint" aria-hidden="true"><svg viewBox="-60 -60 120 120"><path d="M-46 20A50 50 0 0 1 36-35M36-35l-17-3M36-35l3 17"/></svg></div>
 <div class="g-ctl"><div class="g-chips" role="tablist" aria-label="マシンをえらぶ">${MACH.map((m, i) => `<button class="mag" role="tab" data-m="${i}" style="--c:${esc(m.color)}">${esc(m.name)}<small></small></button>`).join('')}</div>
 <div class="g-go"><button class="btn y" data-x="1"><span>1回まわす</span><small>${coin(1)}</small></button><button class="btn" data-x="10"><span>10回まわす</span><small>${coin(10)}</small></button></div><p class="g-info"></p></div>`;
 function drawWish() {
@@ -49,7 +49,7 @@ function drawWish() {
 }
 $('#wish').addEventListener('click', () => { if (busy) return; sfx.tap(); G.S.wish ? openStudent(G.S.wish.n) : go('album', { wish: 1 }); });
 const faces = m => { const l = G.pool(m.g).filter(c => c.i), d = Math.floor(Date.now() / 864e5); return [5, 4, 3, 2, 1].flatMap(s => { const q = l.filter(c => c.s === s); return q.map((_, i) => q[(i * 7 + d) % q.length]); }).filter((c, i, a) => a.indexOf(c) === i && (m.g != null || a.findIndex(x => x.g === c.g) === i)).slice(0, 3).map(c => src(c)); };
-async function setMachine(i, dir = 1) { if (busy || i === mi) return; mi = i; const m = MACH[i]; sfx.tap(); drawWish(); $$('.g-chips button')[i].scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); busy = true; await scene.setMachine({ color: m.color, name: m.name, sub: `${m.n}人のなかから`, faces: faces(m), rates: G.stars(G.pool(m.g)), dir }); busy = false; }
+async function setMachine(i, dir = 1) { if (busy || !ready || i === mi) return; mi = i; const m = MACH[i]; sfx.tap(); drawWish(); $$('.g-chips button')[i].scrollIntoView({ inline: 'center', block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); busy = true; await scene.setMachine({ color: m.color, name: m.name, sub: `${m.n}人のなかから`, faces: faces(m), rates: G.stars(G.pool(m.g)), dir }); busy = false; }
 $('.g-chips').addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (b) setMachine(+b.dataset.m, +b.dataset.m > mi ? 1 : -1); });
 $('.g-go').addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (b) play(+b.dataset.x); });
 $('.g-info').addEventListener('click', e => { if (e.target.id === 'odds') odds(); });
@@ -60,10 +60,11 @@ function odds() {
 
 /* 1回・10回まわす */
 async function play(times, drag = false) {
-  if (busy) return; sfx.unlock();
+  if (busy || !ready) return; sfx.unlock();
   if (G.S.coins < times) { sfx.ng(); scene.jam(); scene.springBack(); toast(`コインがあと<b>${times - G.S.coins}枚</b>たりません`, { act: '対抗戦でかせぐ', on: () => go('match') }); return; }
   busy = true; document.body.classList.add('playing'); $('.g-hint').hidden = true; const m = MACH[mi], res = G.pull(times, m.g), fast = !!G.S.opt.fast, first = G.S.pulls === times; scene.speed = fast ? 2.4 : 1;
-  for (const r of res) preload(G.by.get(r.n), true); let again = false;
+  for (const r of res) preload(G.by.get(r.n), true); document.fonts?.load('40px "Yusei Magic"', res.map(r => { const c = G.by.get(r.n); return c.name + c.yomi + c.k; }).join('')).catch(() => {}); // 絵と名前の文字を先に読んでおく
+  let again = false;
   try {
     if (!drag) await scene.coin(); scene.lean(false); await scene.turn(scene.angle);
     const look = res.map(r => (r.s >= 4 && Math.random() < .4 ? 2 + (Math.random() * (r.s - 2) | 0) : r.s)); // ときどき、開ける前に色が変わる
@@ -78,7 +79,7 @@ async function play(times, drag = false) {
 
 /* つまみをなぞって回す・横になぞってマシンを変える */
 let dr = null, sw = null;
-view.addEventListener('pointerdown', e => { if (busy) { scene.speed = 4; return; } if (tab !== 'gacha' || !scene) return; const k = scene.knobAt(), x = e.clientX - k.x, y = e.clientY - k.y; if (Math.hypot(x, y) < k.r * 1.4) { dr = { a: Math.atan2(y, x), sum: 0, t: performance.now(), done: 0 }; view.setPointerCapture(e.pointerId); sfx.unlock(); } else sw = { x: e.clientX, y: e.clientY }; });
+view.addEventListener('pointerdown', e => { if (busy) { scene.speed = 4; return; } if (tab !== 'gacha' || !ready) return; const k = scene.knobAt(), x = e.clientX - k.x, y = e.clientY - k.y; if (Math.hypot(x, y) < k.r * 1.4) { dr = { a: Math.atan2(y, x), sum: 0, t: performance.now(), done: 0 }; view.setPointerCapture(e.pointerId); sfx.unlock(); } else sw = { x: e.clientX, y: e.clientY }; });
 view.addEventListener('pointermove', e => {
   if (!dr) { const k = scene?.knobAt?.(); if (e.pointerType === 'mouse' && scene) { scene.parallax(e.clientX / innerWidth - .5, .5 - e.clientY / innerHeight); view.style.cursor = !busy && Math.hypot(e.clientX - k.x, e.clientY - k.y) < k.r * 1.4 ? 'grab' : ''; } return; } if (dr.done) return;
   const k = scene.knobAt(), a = Math.atan2(e.clientY - k.y, e.clientX - k.x); let d = a - dr.a; d -= Math.round(d / 6.28319) * 6.28319; dr.a = a; dr.sum = Math.max(0, dr.sum + d);
@@ -95,10 +96,11 @@ $('#menu').addEventListener('click', async () => { if (busy) return; sfx.tap(); 
 function fit() { if (!scene || tab !== 'gacha') return; const b = top.getBoundingClientRect().bottom, w = $('#wish').getBoundingClientRect(), c = $('.g-ctl').getBoundingClientRect(), wide = WIDE.matches, side = wide && innerHeight < 521; scene.layout({ left: side ? $('.g-chips').getBoundingClientRect().right + 12 : 0, right: side ? innerWidth - w.left + 10 : 0, bar: wide ? b : w.bottom, top: (wide ? b : w.bottom) + (wide ? 26 : 12), bottom: side ? 8 : innerHeight - (wide ? $('.g-go').getBoundingClientRect().top - 18 : c.top - 6) }); const k = scene.knobAt(), h = $('.g-hint'); h.style.width = k.r * 3.1 + 'px'; h.style.transform = `translate(${k.x - k.r * 1.55}px,${k.y - k.r * 1.55}px)`; }
 const flat = { layout(p) { const g = $('.g-flat'); if (g) Object.assign(g.style, { top: p.top + 6 + 'px', height: Math.max(150, innerHeight - p.top - p.bottom - 12) + 'px' }); }, start() {}, pause(v) { $('.g-flat')?.classList.toggle('off', v); }, parallax() {}, setAngle() {}, knobAt() { const b = $('.g-flat .kn')?.getBoundingClientRect(); return b ? { x: b.left + b.width / 2, y: b.top + b.height / 2, r: Math.max(b.width, b.height) * .62 } : { x: innerWidth / 2, y: innerHeight * .55, r: 70 }; }, async setMachine({ color, name }) { const g = $('.g-flat'); if (g) { g.style.setProperty('--c', color); $('text', g).textContent = name; } }, async coin() { sfx.coin(); }, async turn() { const k = $('.g-flat .kn'); k?.animate([{ transform: 'none' }, { transform: 'rotate(360deg)' }], { duration: 500, easing: 'ease-in-out' }); for (let i = 0; i < 8; i++) { sfx.click(); await flat.wait(50); } sfx.clunk(); }, async springBack() {}, async jam() {}, async lean() {}, async drop() { sfx.drop(); }, async settle() {}, async lift() {}, async wobble() {}, async open() { sfx.pop(); }, clearDesk() {}, refill() {}, wait: ms => new Promise(r => setTimeout(r, ms)), drawBoard() {}, poke() {} };
 reveal = createReveal($('#rv'), { G, sfx, info, openStudent });
+drawTop(); drawWish();
 const wantFonts = Promise.race([Promise.all(['400 60px "Yusei Magic"', '900 60px "Zen Maru Gothic"'].map(f => document.fonts?.load(f, 'C組ガチャ日直月火水木金土年一二三四五六七八九十まわすと転校生がやってくるぜんぶ1回コイン'))).catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
 try { const { createScene } = await import('./scene.js'); scene = createScene(view, { sfx, still: calm() }); app.scene = scene; } catch (e) { console.warn('3Dなしで動かします', e); scene = flat; document.body.classList.add('flat'); view.insertAdjacentHTML('afterend', `<svg class="g-flat" viewBox="0 0 240 420" aria-hidden="true"><rect x="22" y="6" width="196" height="66" rx="6" fill="#fffdf6"/><rect x="30" y="14" width="180" height="50" rx="4" fill="var(--c)"/><text x="120" y="48" text-anchor="middle" fill="#fff" font-size="24" font-weight="900"></text><rect x="26" y="98" width="188" height="120" fill="#dff0ea" opacity=".35"/>${Array.from({ length: 26 }, (_, i) => `<g transform="translate(${46 + (i % 6) * 29 + (Math.floor(i / 6) % 2) * 9},${202 - Math.floor(i / 6) * 25}) rotate(${i * 67 % 90 - 45})"><circle r="14" fill="#fff"/><path d="M-14 0a14 14 0 0 0 28 0z" fill="${['#e5483a', '#4fa3dd', '#8a63d2', '#ffc83a', '#c9c2b4'][i * 7 % 5]}"/></g>`).join('')}<rect x="14" y="78" width="212" height="24" rx="11" fill="var(--c)"/><rect x="16" y="214" width="208" height="16" rx="8" fill="var(--c)"/><path d="M22 230h196v170a10 10 0 0 1-10 10H32a10 10 0 0 1-10-10z" fill="var(--c)"/><rect x="38" y="242" width="164" height="156" rx="5" fill="#f6f1e6"/><rect x="78" y="340" width="84" height="54" rx="4" fill="#2b2a2e"/><circle cx="120" cy="290" r="40" fill="#cfd3d6"/><circle cx="120" cy="290" r="33" fill="#f3f0ea"/><g class="kn"><rect x="88" y="281" width="64" height="18" rx="9" fill="#ffc83a"/><circle cx="120" cy="290" r="8" fill="#8d9296"/></g></svg>`); }
 const h0 = location.hash.slice(1), vs = h0.startsWith('vs=') && G.unpackClass(h0.slice(3)); drawTop(); await go(vs ? 'match' : TABS.some(t => t[0] === h0) ? h0 : 'gacha', vs ? { vs } : undefined); drawWish(); fit(); scene.start(); await wantFonts; const duty = () => G.duty().map(c => c.name); scene.drawBoard({ duty: duty() }); fit();
-const m0 = MACH[0]; await scene.setMachine({ color: m0.color, name: m0.name, sub: `${m0.n}人のなかから`, faces: faces(m0), rates: G.stars(G.pool(null)) }); document.body.classList.add('ready');
+const m0 = MACH[0]; await scene.setMachine({ color: m0.color, name: m0.name, sub: `${m0.n}人のなかから`, faces: faces(m0), rates: G.stars(G.pool(null)) }); document.body.classList.add('ready'); ready = true;
 addEventListener('hashchange', () => { const h = location.hash.slice(1), v = h.startsWith('vs=') && G.unpackClass(h.slice(3)); if (v) go('match', { vs: v }); else if (h !== tab) history.replaceState(history.state, '', '#' + tab); }); // 開いたまま挑戦状のリンクを踏んだとき
 new ResizeObserver(() => fit()).observe(document.documentElement); addEventListener('resize', fit); let day = new Date().getDate(); setInterval(() => { if (new Date().getDate() !== day) { day = new Date().getDate(); scene.drawBoard({ duty: duty() }); } }, 30000);
 tick(); setTimeout(info, 1500); addEventListener('storage', e => { if (e.key === 'cgacha2_save' && !busy) { G.load(); G.emit(); drawWish(); } }); // 別のタブで進めたぶんを反映
