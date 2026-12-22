@@ -1,9 +1,9 @@
 // 冒険「放課後クエスト」：集合写真のロビーと、机の上での戦い
 import { $, $$, esc, face, node, sheet, sheetOpen, toast, calm } from './ui.js';
 import { ADV, ROLES, moves, level } from './adv/rules.js';
-import { ZONES, QUESTS, openTo } from './adv/maps.js';
+import { ZONES, QUESTS, openTo, questLv } from './adv/maps.js';
 import { createWorld } from './adv/core.js';
-import { state, plusOf, growOf, suggest, pips } from './adv/save.js';
+import { state, plusOf, growOf, suggest, lvTag } from './adv/save.js';
 import { openNote, openPick } from './adv/note.js';
 import { createHud } from './adv/hud.js';
 import { createAdvSound } from './adv/song.js';
@@ -25,9 +25,9 @@ export function mount(root, app) {
 
   /* ---------- ロビー ---------- */
   function draw() {
-    const a = A(), Q = QUESTS[a.q], open = openTo(a.q), n = a.p.length; q('.av-q').innerHTML = Q ? `<small>つぎにやること<em>${a.q + 1} / ${QUESTS.length}</em></small><b>${esc(Q.txt)}</b><span class="bar"><i style="--v:${(a.k / Q.n) * 100}%"></i></span>` : `<small>ぜんぶクリア<em>${QUESTS.length} / ${QUESTS.length}</em></small><b>居残り特訓で、どこまでも強く！</b><span class="bar"><i style="--v:100%"></i></span>`;
+    const a = A(), Q = QUESTS[a.q], open = openTo(a.q), n = a.p.length, low = Q && n && a.p.reduce((s, m) => s + growOf(G, m).lv, 0) / n < questLv(a.q) - 3; q('.av-q').innerHTML = Q ? `<small>つぎにやること<em>${a.q + 1} / ${QUESTS.length}</em></small><b>${esc(Q.txt)}</b><span class="bar"><i style="--v:${(a.k / Q.n) * 100}%"></i></span>${low ? `<p>相手はLv${questLv(a.q)}。もう少し育ててから行くと安心です</p>` : ''}` : `<small>ぜんぶクリア<em>${QUESTS.length} / ${QUESTS.length}</em></small><b>居残り特訓で、どこまでも強く！</b><span class="bar"><i style="--v:100%"></i></span>`;
     q('.av-z').innerHTML = ZONES.map((Z, i) => (i <= open ? `<button class="chip" data-z="${i}" aria-pressed="${i === a.z}">${esc(Z.name)}<small>Lv${Z.lv[0]}〜${Z.lv[1]}</small></button>` : i === open + 1 ? `<span class="chip lock">${LOCK}つぎの机</span>` : '')).join(''); q('.av-z').hidden = !open && !a.q; { const b = q('.av-z'), c = $('[aria-pressed=true]', b); if (c) b.scrollLeft = c.offsetLeft - (b.clientWidth - c.offsetWidth) / 2; }
-    q('.av-p').innerHTML = Array.from({ length: 4 }, (_, i) => { const m = a.p[i]; if (m == null) return `<button class="av-as no" data-i="${i}"${i > n ? ' disabled' : ''}><span>＋</span><b>${i > n ? '' : '入れる'}</b></button>`; const g = growOf(G, m); return `<button class="av-as${g.plus >= ADV.plus ? ' max' : ''}" data-i="${i}" style="--c:${g.R.c}">${i ? '' : '<i class="o">推し</i>'}${face(g.c, { shiny: G.showShiny(m), lazy: false, cls: 'sq' })}<em>Lv<b>${g.lv}</b></em><span class="bar"><i style="--v:${g.k * 100}%"></i></span><b class="n">${esc(g.c.name)}</b><small>${g.R.k}${g.plus ? `<u>${g.plus}凸</u>` : ''}</small></button>`; }).join('');
+    q('.av-p').innerHTML = Array.from({ length: 4 }, (_, i) => { const m = a.p[i]; if (m == null) return `<button class="av-as no" data-i="${i}"${i > n ? ' disabled' : ''}><span>＋</span><b>${i > n ? '' : '入れる'}</b></button>`; const g = growOf(G, m); return `<button class="av-as${g.plus >= ADV.plus ? ' max' : ''}" data-i="${i}" style="--c:${g.R.c}">${i ? '' : '<i class="o">推し</i>'}${face(g.c, { shiny: G.showShiny(m), lazy: false, cls: 'sq' })}${lvTag(g.lv)}<span class="bar"><i style="--v:${g.k * 100}%"></i></span><b class="n">${esc(g.c.name)}</b><small>${g.R.k}${g.plus ? `<u>${g.plus}凸</u>` : ''}</small></button>`; }).join('');
     const h = q('[data-a=hard]'); h.hidden = a.q < QUESTS.length; h.innerHTML = `<span>居残り特訓<small>${hardNow()}回目のボス</small></span>`; const first = !n; lobby.classList.toggle('first', first); const pk = q('.av-pick'); pk.hidden = !first; q('.av-b').hidden = first; if (first) pk.innerHTML = G.count() ? '<h2>だれを推す？</h2><p>えらんだ子を先頭に、4人で机の上を冒険します。<br>たたかうほどレベルが上がり、ガチャでまた来ると凸が進みます。</p><button class="btn" data-a="pick">推しをえらぶ</button>' : '<h2>まだだれもいません</h2><p>ガチャをまわして、いっしょに冒険する子をむかえよう。</p><button class="btn y" data-a="gacha">ガチャへ</button>';
     requestAnimationFrame(frameBox);
   }
@@ -45,16 +45,22 @@ export function mount(root, app) {
 
   /* ---------- ひとやすみ ---------- */
   function pause() {
-    if (mode !== 'play' || sheetOpen()) return; save(); snd.duck(true); sfx.tap(); const s = sheet(`<h2>ひとやすみ</h2><div class="pz">${W.units.map((u, i) => { const l = level(u.xp); return `<button class="av-as" data-u="${i}" style="--c:${u.R.c}">${face(u.c, { shiny: G.showShiny(u.n), lazy: false, cls: 'sq' })}<em>Lv<b>${u.lv}</b></em><span class="bar"><i style="--v:${l.k * 100}%"></i></span><b class="n">${esc(u.c.name)}</b></button>`; }).join('')}</div><div class="row"><button class="btn" data-a="on">つづける</button><button class="btn w" data-a="back">ロビーにもどる</button></div>
+    if (mode !== 'play' || sheetOpen()) return; save(); snd.duck(true); sfx.tap(); const s = sheet(`<h2>ひとやすみ</h2><div class="pz">${W.units.map((u, i) => { const l = level(u.xp); return `<button class="av-as" data-u="${i}" style="--c:${u.R.c}">${face(u.c, { shiny: G.showShiny(u.n), lazy: false, cls: 'sq' })}${lvTag(u.lv)}<span class="bar"><i style="--v:${l.k * 100}%"></i></span><b class="n">${esc(u.c.name)}</b></button>`; }).join('')}</div><div class="row"><button class="btn" data-a="on">つづける</button><button class="btn w" data-a="back">ロビーにもどる</button></div>
     <h3>そうさ</h3><ul class="dots">${touch ? '<li><b>左下をなぞる</b>と移動、<b>ほかの場所をなぞる</b>とカメラが回ります。2本指でズーム</li><li><b>敵をタップ</b>すると、近づいて攻撃しつづけます</li>' : '<li><b>WASD</b>で移動、<b>ドラッグ</b>かQ・Eでカメラ、ホイールでズーム</li><li><b>敵をクリック</b>か<b>スペース</b>で攻撃。<b>1・2・3</b>で技、<b>Shift</b>でよける、<b>C</b>で交代、<b>Tab</b>でねらう敵を変える、<b>R</b>でオート</li>'}<li><b>赤い印</b>は敵の攻撃が来る場所。出ていれば当たりません</li><li>左上の<b>名札</b>を押すと、動かす子が交代します</li><li><b>オート</b>にすると、やることを自動で進めます</li></ul>`, { cls: 'small', label: 'ひとやすみ', onclose: () => { snd.duck(false); last = 0; } });
     s.body.addEventListener('click', e => { const a = e.target.closest('[data-a]')?.dataset.a, u = e.target.closest('[data-u]'); if (u) { sfx.tap(); openNote(app, W.units[+u.dataset.u].n, { change: () => {} }).classList.add('look'); } if (!a) return; sfx.tap(); s.shut(); if (a === 'back') setTimeout(() => toLobby(), 0); });
   }
   addEventListener('popstate', e => { if (mode === 'play' && on && !e.state?.adv && !e.state?.sheet) { history.pushState({ adv: 1 }, ''); if (!sheetOpen()) pause(); } }); // 戻るボタン・はしからのスワイプで、いきなり終わらないように
   function endHard(win) { const n = W.hard; if (win) { const a = A(); a.hard = Math.max(a.hard, n); save(); } setTimeout(() => { if (mode !== 'play' || !W.hard) return; const s = sheet(`<h2>${win ? `居残り特訓 ${n}回目 クリア！` : `居残り特訓 ${n}回目`}</h2><p class="lead">${win ? `つぎのボスは、もっと強くなります。これまでの最高は<b>${A().hard}回目</b>です。` : 'おしい！ レベルを上げるか、パーティを変えて、もう一度いどもう。'}</p><div class="row"><button class="btn w" data-x="0">ロビーにもどる</button><button class="btn" data-x="1">${win ? 'つぎへ' : 'もう一度'}</button></div>`, { cls: 'small', label: '居残り特訓', onclose: () => { if (!s.next) toLobby(); } }); s.body.addEventListener('click', e => { const b = e.target.closest('[data-x]'); if (!b) return; sfx.tap(); if (b.dataset.x === '1') { s.next = 1; mode = 'lobby'; depart(win ? n + 1 : n); } s.shut(); }); }, win ? 2600 : 900); }
 
+  /* ---------- はじめての人へのひとこと（1回ずつ） ---------- */
+  const tip = (bit, f, ms = 0) => { const a = A(); if (a.tip & bit || W.hard) return; a.tip |= bit; setTimeout(() => { if (mode === 'play') f(); }, ms); };
+  function tips(e) {
+    const L = W.units[W.lead]; if (e.k === 'tele' && Math.hypot(e.e.x - L.x, e.e.z - L.z) < 6) tip(1, () => hud.banner('<small>あぶない！</small><b>赤い印の外へ出よう</b>', 'help', 2600)); if (e.k === 'next') tip(2, () => hud.banner('<small>まよったら</small><b>足もとの矢印のほうへ</b>', 'help', 3000), 2900); if (e.k === 'hit' && L.ult >= 100 && W.knows(L, 2)) tip(4, () => hud.banner('<small>ゲージ満タン</small><b>必殺技が使えます</b>', 'help', 2600));
+  }
+
   /* ---------- 毎コマ ---------- */
   const heed = e => {
-    if (mode !== 'play') return; hud.on(e); if (e.k === 'hit' && e.s.ally) { e.s.rm = Math.max(e.s.rm || 0, e.v); dirty ||= 1; } else if (e.k === 'die') { for (const u of W.units) u.rk = (u.rk || 0) + 1; dirty = 1; } else if (e.k === 'level' || e.k === 'quest') dirty = 2; else if (e.k === 'clear') { save(); if (e.end) finale(); } else if (e.k === 'boss') snd.play('boss'); else if (e.k === 'bossoff' || e.k === 'camp' || (e.k === 'die' && e.m.T.boss)) snd.play('field'); else if (e.k === 'hardwin') { snd.play('field'); endHard(true); } else if (e.k === 'hardlose') endHard(false); if (e.k === 'die' && e.m.T.boss) snd.play('field'); if (e.k === 'zone') dirty = 2;
+    if (mode !== 'play') return; hud.on(e); tips(e); if (e.k === 'hit' && e.s.ally) { e.s.rm = Math.max(e.s.rm || 0, e.v); dirty ||= 1; } else if (e.k === 'die') { for (const u of W.units) u.rk = (u.rk || 0) + 1; dirty = 1; } else if (e.k === 'level' || e.k === 'quest') dirty = 2; else if (e.k === 'clear') { save(); if (e.end) finale(); } else if (e.k === 'boss') snd.play('boss'); else if (e.k === 'bossoff' || e.k === 'camp' || (e.k === 'die' && e.m.T.boss)) snd.play('field'); else if (e.k === 'hardwin') { snd.play('field'); endHard(true); } else if (e.k === 'hardlose') endHard(false); if (e.k === 'die' && e.m.T.boss) snd.play('field'); if (e.k === 'zone') dirty = 2;
   };
   function finale() { setTimeout(() => { if (mode !== 'play') return; save(); const t = `<h2>全クリア！</h2><p class="lead">机の世界に平和がもどりました。<br><b>${esc(W.units[0].c.name)}</b>たちは、もうりっぱな冒険者です。</p><ul class="dots"><li>どの机でも、好きなだけ育てられます（最大Lv${ADV.cap}）</li><li>ロビーから<b>居残り特訓</b>にいどめます。ボスがどんどん強くなります</li></ul><div class="row"><button class="btn">やったー！</button></div>`, s = sheet(t, { cls: 'small', label: '全クリア' }); $('.btn', s.body).onclick = () => s.shut(); }, 6500); }
   function loop(now) {
