@@ -54,7 +54,7 @@ export function createScene(el, { sfx = {}, still = false } = {}) {
         const fl = (cx, cy, r, col, n = 5) => { k.strokeStyle = col; k.lineWidth = Math.max(2, r * .11); for (let i = 0; i < n; i++) { const a = i / n * 6.283 - 1.57; k.beginPath(); k.ellipse(cx + Math.cos(a) * r * .62, cy + Math.sin(a) * r * .62, r * .5, r * .34, a, 0, 7); k.stroke(); } k.beginPath(); k.arc(cx, cy, r * .2, 0, 7); k.stroke(); };
         const room = mL - l; k.lineCap = 'round';
         if (room > P * 3.4) { const f = Math.min(P * 1.9, room / 5.6), y = top + f * 1.15; k.textAlign = 'left'; k.textBaseline = 'alphabetic'; k.fillStyle = '#f3f0e4'; k.save(); k.translate(l + f * .1, y); k.rotate(-.025); k.font = `${f}px ${FONT}`; k.fillText('C組ガチャ', 0, 0); k.strokeStyle = '#ff9fb2'; k.lineWidth = f * .055; k.beginPath(); k.moveTo(f * .05, f * .26); k.quadraticCurveTo(f * 2.4, f * .14, f * 4.8, f * .24); k.stroke(); k.restore(); k.fillStyle = '#9fd6ef'; k.font = `${f * .3}px ${FONT}`; k.fillText('まわすと、転校生がやってくる', l + f * .2, y + f * .78); fl(l + f * 5.05, y - f * .95, f * .2, '#ffe27a', 6); }
-        else { const q = room / 2, cx = l + q * .92; fl(cx, top + q * 1.1, q * .72, '#ff9fb2'); fl(cx + q * .1, top + q * 2.9, q * .5, '#ffe27a', 6); fl(cx - q * .1, top + q * 4.5, q * .6, '#9fd6ef'); }
+        else if (room > P * .35) { const q = room / 2, cx = l + q * .92; fl(cx, top + q * 1.1, q * .72, '#ff9fb2'); fl(cx + q * .1, top + q * 2.9, q * .5, '#ffe27a', 6); fl(cx - q * .1, top + q * 4.5, q * .6, '#9fd6ef'); }
       });
     });
     board.material.map?.dispose(); board.material.map = tex(c); board.material.needsUpdate = true; board.scale.set(W, H, 1); board.position.y = 6.4;
