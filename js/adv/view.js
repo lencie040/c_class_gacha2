@@ -9,7 +9,7 @@ import { ZONES, BRIDGES } from './maps.js';
 const H = PI / 2, TAU = PI * 2, damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), near = (a, b) => { let d = (b - a) % TAU; if (d > PI) d -= TAU; if (d < -PI) d += TAU; return d; }, cl = (v, a, b) => Math.min(b, Math.max(a, v)), rnd = (a, b) => a + Math.random() * (b - a), any = l => l[Math.floor(Math.random() * l.length)];
 const PARTY = ['#ff5a6e', '#ffb52e', '#ffe14d', '#5fd07a', '#4fb6ee', '#b07cf0'], EASE = k => 1 - (1 - k) ** 3, BACK = k => { const c = 1.9, q = k - 1; return 1 + (c + 1) * q ** 3 + c * q * q; };
 /* 集合写真の立ち位置（推しがいちばん前） */
-export const POSE = [[], [[0, 0, .8]], [[1.3, 0, .9], [-1.35, 0, .5]], [[0, 0, 1.3], [-2.35, 0, .1], [2.35, 0, .1]], [[0, 0, 1.5], [-2.35, 0, .1], [2.35, 0, .1], [0, 1.72, -1.6]]], SPOT = [[-6, 5, 0], [-24, 7, -.5], [6, 6, .45], [4, 12, .3], [-20, 11, -.25]];
+export const POSE = [[], [[0, 0, .8]], [[1.3, 0, .9], [-1.35, 0, .5]], [[0, 0, 1.3], [-2.35, 0, .1], [2.35, 0, .1]], [[0, 0, 1.5], [-2.35, 0, .1], [2.35, 0, .1], [0, 1.72, -1.6]]], SPOT = [[-6, 5, 0], [-24, 7, -.5], [5, 8, -.15], [4, 12, .3], [-20, 11, -.25]];
 
 export function createView(el, { mobile = false, still = false } = {}) {
   DETAIL.k = mobile ? .6 : 1;

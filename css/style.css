@@ -52,7 +52,7 @@ body:not([data-tab=gacha]) .top{background:linear-gradient(#f4ead3 72%,#f4ead300
 .nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1.2;color:#81766a} .nav span{display:grid;place-items:center;width:46px;height:29px;border-radius:15px;margin-bottom:2px;transition:background .15s} .nav svg{width:26px} .nav .f{fill:#0000;stroke:none} .nav [aria-current]{color:var(--ink)} .nav [aria-current] span{background:var(--yel)} .nav [aria-current] .f{fill:#fff}
 body.playing .top,body.playing #p-gacha{opacity:0;pointer-events:none;transition:opacity .2s}
 #toasts{position:fixed;left:50%;top:calc(62px + var(--st));transform:translateX(-50%);z-index:90;display:grid;gap:8px;width:max-content;max-width:calc(100vw - 24px);pointer-events:none}
-.toast{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#fffef8;border-radius:10px;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(30,18,5,.3);font-weight:700;font-size:14px;line-height:1.45;pointer-events:auto;animation:drop .3s var(--ease)} .toast button{flex:none;padding:5px 12px;border-radius:8px;background:var(--ink);color:#fff;font-weight:700;font-size:13px} .toast.out{opacity:0;transform:translateY(-10px);transition:.25s} @keyframes drop{from{opacity:0;transform:translateY(-18px)}}
+.toast{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#fffef8;border-radius:10px;box-shadow:0 0 0 1px var(--line),0 8px 24px rgba(30,18,5,.3);font-weight:700;font-size:14px;line-height:1.45;animation:drop .3s var(--ease)} .toast button{flex:none;pointer-events:auto;padding:5px 12px;border-radius:8px;background:var(--ink);color:#fff;font-weight:700;font-size:13px} .toast.out{opacity:0;transform:translateY(-10px);transition:.25s} @keyframes drop{from{opacity:0;transform:translateY(-18px)}}
 
 /* ガチャのページ */
 #p-gacha{position:absolute;inset:calc(54px + var(--st)) 0 calc(var(--nav) + var(--sb));pointer-events:none} #p-gacha>*,#p-gacha .g-ctl>*{pointer-events:auto} .g-ctl{pointer-events:none!important}
@@ -120,5 +120,5 @@ body[data-tab=gacha] #toasts{top:calc(126px + var(--st))} body.flat #view{backgr
 .now *,.now *::before{animation-duration:.01s!important;animation-delay:0s!important}
 
 .rv-note span{line-height:1.45} .rv-note small{display:block;font-size:12.5px;color:#6a6055} .rv-note small b{color:var(--red);font-size:14px}
-body.playing #toasts{opacity:0;pointer-events:none}
+body.playing #toasts{opacity:0} body.playing .toast button{pointer-events:none}
 @media (max-width:899px){.rv-art{bottom:112px} .rv-art.cut{bottom:64px}} @media (min-width:900px){body[data-tab=gacha] #toasts{top:78px} .rv-note{font-size:16px} .rv-note small{font-size:14px} .rv-note small b{font-size:17px}}
