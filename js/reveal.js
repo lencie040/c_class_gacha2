@@ -1,4 +1,5 @@
 // 転校生の登場。黒板に名前が書かれて、本人が現れる
+import { ADV } from './adv/rules.js';
 import { $, $$, esc, src, preload, card, stars, calm, node } from './ui.js';
 import { paintBoard } from './chalk.js';
 import { STATS } from './rules.js';
@@ -62,11 +63,11 @@ export function createReveal(root, { G, sfx, info, openStudent }) {
     if (r.shiny) { await nap(420); const f = node('<div class="rv-flash"></div>'); stage.append(f); sfx.up(); sfx.sparkle(); $('.rv-art', stage).outerHTML = artHTML(c, true).replace('rv-art ', 'rv-art re '); stage.append(node(`<p class="rv-shiny">色違い</p>`)); live.textContent = `${c.name}の色違いを手に入れました`; await nap(260); f.remove(); }
     hurry = false; if (!skipping) { await nap(big ? 450 : 60); hurry = false; await tap(); }
   }
-  const note = (r, c) => (r.isNew ? `<div class="rv-note"><b class="stamp">転校生</b><span>出席番号 ${G.seatNo(c.n)}番${G.S.seats.includes(c.n) ? '・C組の席につきました' : ''}<small>とくい ${c.p.map((v, k) => [v, STATS[k]]).sort((x, y) => y[0] - x[0]).slice(0, 2).map(([v, k]) => `${k} <b>${v}</b>`).join('　')}</small></span></div>` : `<div class="rv-note"><b class="stamp b">再会</b><span class="gl"><span>なかよし度 <b>Lv.${1 + Math.floor(r.bond.to / 25)}</b>${r.bond.up ? '<em>アップ</em>' : ''}</span><span class="bar"><i style="--f:${r.bond.from}%;--v:${r.bond.to}%"></i></span></span></div>`);
+  const note = (r, c) => (r.isNew ? `<div class="rv-note"><b class="stamp">転校生</b><span>出席番号 ${G.seatNo(c.n)}番${G.S.seats.includes(c.n) ? '・C組の席につきました' : ''}<small>とくい ${c.p.map((v, k) => [v, STATS[k]]).sort((x, y) => y[0] - x[0]).slice(0, 2).map(([v, k]) => `${k} <b>${v}</b>`).join('　')}</small></span></div>` : `<div class="rv-note"><b class="stamp b">再会</b><span class="gl"><span>なかよし度 <b>Lv.${1 + Math.floor(r.bond.to / 25)}</b>${r.bond.up ? '<em>アップ</em>' : ''}</span><span class="bar"><i style="--f:${r.bond.from}%;--v:${r.bond.to}%"></i></span></span><span class="tt">冒険<b>${r.times - 1 > ADV.plus ? '凸最大' : r.times - 1 + '凸'}</b></span></div>`);
 
   function summary(list, again) { // 10人ぶんのまとめ
     skipB.hidden = true; hint.classList.remove('on'); fx.clear(); paint(list.some(r => r.s === 5) ? 1 : 0); stage.className = 'rv-stage sum'; const news = list.filter(r => r.isNew).length;
-    stage.innerHTML = `<div class="rv-sum"><h2 class="chalk">今日の転校生</h2><p class="chalk sub">新しい子 ${news}人${news < list.length ? `・再会 ${list.length - news}人` : ''}</p><div class="rv-grid">${list.map((r, i) => { const c = G.by.get(r.n); return `<div style="--i:${i}">${card(c, { shiny: r.shiny, lazy: false, tag: r.shiny ? '色違い' : r.wished ? '指名' : r.isNew ? '転校生' : '', sub: r.isNew ? '' : `<span class="pc-b">なかよし${r.bond.to >= 100 ? 'MAX' : ' ' + r.bond.to}</span>` })}</div>`; }).join('')}</div><div class="row"><button class="btn w" data-x="0">もどる</button><button class="btn" data-x="1"${G.S.coins < 10 ? ' disabled' : ''}>もう10回まわす</button></div></div>`;
+    stage.innerHTML = `<div class="rv-sum"><h2 class="chalk">今日の転校生</h2><p class="chalk sub">新しい子 ${news}人${news < list.length ? `・再会 ${list.length - news}人` : ''}</p><div class="rv-grid">${list.map((r, i) => { const c = G.by.get(r.n); const tag = r.shiny ? '色違い' : r.wished ? '指名' : r.isNew ? '転校生' : '', p = r.times - 1, dup = !tag && p <= ADV.plus; return `<div style="--i:${i}"${dup ? ' class="dp"' : ''}>${card(c, { shiny: r.shiny, lazy: false, tag: dup ? p + '凸' : tag, sub: r.isNew ? '' : `<span class="pc-b">なかよし${r.bond.to >= 100 ? 'MAX' : ' ' + r.bond.to}</span>` })}</div>`; }).join('')}</div><div class="row"><button class="btn w" data-x="0">もどる</button><button class="btn" data-x="1"${G.S.coins < 10 ? ' disabled' : ''}>もう10回まわす</button></div></div>`;
     sfx.ta(); return new Promise(r => { stage.onclick = e => { const p = e.target.closest('.pc'), b = e.target.closest('[data-x]'); if (p) openStudent(+p.dataset.n); if (b) { sfx.tap(); stage.onclick = null; r(b.dataset.x === '1'); } }; });
   }
   return {

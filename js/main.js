@@ -15,13 +15,13 @@ let tab = '', mi = 0, busy = false, ready = false, scene, reveal;
 sfx.on = !!G.S.opt.sound; sfx.vib = !!G.S.opt.vib;
 
 /* ---------- 画面の切りかえ ---------- */
-const TABS = [['gacha', 'ガチャ'], ['class', 'C組'], ['match', '対抗戦'], ['album', 'アルバム']], pages = {}, load = { class: () => import('./seat.js'), match: () => import('./match.js'), album: () => import('./album.js') };
+const TABS = [['gacha', 'ガチャ'], ['class', 'C組'], ['match', '対抗戦'], ['adv', '冒険'], ['album', 'アルバム']], pages = {}, load = { class: () => import('./seat.js'), match: () => import('./match.js'), adv: () => import('./adv.js'), album: () => import('./album.js') };
 $('#nav').innerHTML = TABS.map(([k, n]) => `<button data-t="${k}"><span>${icon[k]}</span>${n}</button>`).join('');
 $('#menu').innerHTML = icon.menu;
 const openStudent = async (n, o) => (await import('./student.js')).openStudent(app, n, o);
 const app = { G, D, sfx, info, openStudent, go, pageTop: () => scrollTo(0, 0), refresh() { drawTop(); drawWish(); }, get tab() { return tab; } };
 async function go(t, arg) {
-  if (busy || !TABS.some(x => x[0] === t)) return; const same = tab === t; tab = t; document.body.dataset.tab = t; for (const b of $$('#nav button')) b.toggleAttribute('aria-current', b.dataset.t === t); for (const [k] of TABS) $('#p-' + k).hidden = k !== t;
+  if (busy || !TABS.some(x => x[0] === t)) return; const same = tab === t; if (!same) pages[tab]?.hide?.(); tab = t; document.body.dataset.tab = t; for (const b of $$('#nav button')) b.toggleAttribute('aria-current', b.dataset.t === t); $('#nav [data-t=adv]').classList.toggle('new', !G.S.adv && t !== 'adv'); for (const [k] of TABS) $('#p-' + k).hidden = k !== t;
   if (location.hash.slice(1) !== t && !location.hash.startsWith('#vs=')) history.replaceState(history.state, '', '#' + t); scene?.pause(t !== 'gacha'); if (!same) scrollTo(0, 0);
   if (t === 'gacha') { drawWish(); fit(); return; } if (!pages[t]) { const m = await load[t](); pages[t] = m.mount($('#p-' + t), app); } if (tab === t) pages[t].show(arg);
 }

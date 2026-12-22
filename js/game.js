@@ -11,7 +11,7 @@ export const rowOf = c => { const k = kana(c.yomi || c.name)[0]; const i = ROWS.
 export function createGame({ chars, groups }, store) {
   if (store === undefined) try { store = globalThis.localStorage; } catch { store = null; } // 保存できない設定のブラウザでも遊べるように
   const by = new Map(chars.map(c => [c.n, c])), subs = new Set();
-  const fresh = () => ({ v: 1, coins: R.coins.start, regen: Date.now(), day: '', own: {}, seq: 0, wish: null, pity: 0, pulls: 0, seats: Array(R.seats).fill(null), auto: 1, grade: 1, cups: 0, wins: 0, cup: null, duel: { day: '', n: 0 }, name: '', seen: 0, opt: { sound: 1, vib: 1 }, born: Date.now() });
+  const fresh = () => ({ v: 1, coins: R.coins.start, regen: Date.now(), day: '', own: {}, seq: 0, wish: null, pity: 0, pulls: 0, seats: Array(R.seats).fill(null), auto: 1, grade: 1, cups: 0, wins: 0, cup: null, duel: { day: '', n: 0 }, name: '', seen: 0, opt: { sound: 1, vib: 1, bgm: 1 }, born: Date.now() });
   let S, duel = null, dutyMemo; const C = () => duel || S.cup;
   const G = {
     R, chars, groups, by, get S() { return S; },
@@ -51,7 +51,7 @@ export function createGame({ chars, groups }, store) {
       if (isNew) { S.own[n] = [1, 0, 0, ++S.seq]; if (S.auto) { const i = S.seats.indexOf(null); if (i >= 0) S.seats[i] = n; } } else { S.own[n][0]++; bond = G.addBond(n, R.bond.dup[c.s]); shiny = bond.shiny; }
       if (!S.own[n][2] && r() < R.shiny) { S.own[n][2] = 1; shiny = true; }
       const wished = S.wish?.n === n; if (wished) S.wish = null;
-      return { n, isNew, bond, shiny, wished };
+      return { n, isNew, bond, shiny, wished, times: S.own[n][0] };
     },
 
     /* ----- ガチャ ----- */

@@ -1,10 +1,11 @@
 // 設定・あそびかた・引き継ぎ
 import { $, esc, sheet, toast, confirmSheet } from './ui.js';
 import { RULES as R } from './rules.js';
+import { ADV } from './adv/rules.js';
 export function openMenu(app) {
   const { G, sfx } = app, sw = (k, l, d) => `<label class="sw"><span><b>${l}</b><small>${d}</small></span><input type="checkbox" role="switch" data-k="${k}"${G.S.opt[k] ? ' checked' : ''}><i></i></label>`;
-  const s = sheet(`<h2>メニュー</h2>${sw('sound', '音', '効果音を鳴らす')}${sw('vib', 'ふるえ', '対応しているスマホだけ')}${sw('fast', '演出をみじかく', '★4以上・指名・色違いだけ見せて、対抗戦も早送り')}
-  <h3>あそびかた</h3><ol class="how"><li><b>まわす</b>コイン1枚で1回。転校生が来ます。</li><li><b>指名する</b>アルバムで会いたい子をえらぶと、まわすたびにゲージがたまり、満タンになるとかならず来ます。</li><li><b>C組をつくる</b>来た子を20の席につけて、行事に合わせたクラスにします。</li><li><b>対抗戦</b>種目ごとに1人出して勝負。勝つとコインと指名ゲージがもらえ、優勝すると進級します。</li><li><b>なかよし度</b>対抗戦に出す・同じ子がまた来ると上がります。力が強くなり、${R.bond.max}になると<b>色違い</b>がかならず手に入ります。</li></ol>
+  const s = sheet(`<h2>メニュー</h2>${sw('sound', '音', '効果音を鳴らす')}${sw('bgm', '冒険の音楽', '冒険のロビーと戦いで流れる曲')}${sw('vib', 'ふるえ', '対応しているスマホだけ')}${sw('fast', '演出をみじかく', '★4以上・指名・色違いだけ見せて、対抗戦も早送り')}
+  <h3>あそびかた</h3><ol class="how"><li><b>まわす</b>コイン1枚で1回。転校生が来ます。</li><li><b>指名する</b>アルバムで会いたい子をえらぶと、まわすたびにゲージがたまり、満タンになるとかならず来ます。</li><li><b>C組をつくる</b>来た子を20の席につけて、行事に合わせたクラスにします。</li><li><b>対抗戦</b>種目ごとに1人出して勝負。勝つとコインと指名ゲージがもらえ、優勝すると進級します。</li><li><b>なかよし度</b>対抗戦に出す・同じ子がまた来ると上がります。力が強くなり、${R.bond.max}になると<b>色違い</b>がかならず手に入ります。</li><li><b>冒険</b>推しと仲間の4人で、机の上のモンスターとたたかいます。たたかうとレベルが上がり、ガチャで同じ子がまた来ると<b>凸</b>（最大${ADV.plus}）が進んで全ステータスが${ADV.plusRate * 100}%ずつ上がります。この強さは冒険の中だけのもので、対抗戦には影響しません。</li></ol>
   <h3>引き継ぎ</h3><p class="lead">別のスマホやブラウザで続けるときは、コードをコピーして、移った先で読みこんでください。</p><div class="row"><button class="btn s b" data-a="out">コードをコピー</button><button class="btn s w" data-a="in">コードを読みこむ</button></div>
   <h3>キャラの提供</h3><p class="cr">${G.groups.map(g => (g.site ? `<a href="${esc(g.site)}" target="_blank" rel="noopener">${esc(g.name)}</a>` : `<span>${esc(g.name)}</span>`)).join('')}</p><p class="cr"><a href="https://lencie040.github.io/c_class_gacha/" target="_blank" rel="noopener">前のC組ガチャ</a><button data-a="reset">はじめからやり直す</button></p>`, { label: 'メニュー' });
   s.body.addEventListener('change', e => { const k = e.target.dataset.k; if (!k) return; G.S.opt[k] = e.target.checked ? 1 : 0; G.commit(); sfx.on = !!G.S.opt.sound; sfx.vib = !!G.S.opt.vib; sfx.tap(); });
@@ -12,6 +13,6 @@ export function openMenu(app) {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return; sfx.tap();
     if (a === 'out') { const t = G.exportSave(); try { await navigator.clipboard.writeText(t); toast('引き継ぎコードをコピーしました'); } catch { const z = sheet(`<h2>引き継ぎコード</h2><p class="lead">全部えらんでコピーしてください。</p><textarea class="inp ta" readonly>${esc(t)}</textarea>`, { cls: 'small', label: '引き継ぎコード' }); $('textarea', z.body).select(); } }
     if (a === 'in') { const z = sheet('<h2>コードを読みこむ</h2><p class="lead">いまのデータは、読みこんだデータに置きかわります。</p><textarea class="inp ta" placeholder="C2. ではじまるコード" aria-label="引き継ぎコード"></textarea><div class="row"><button class="btn">読みこむ</button></div>', { cls: 'small', label: 'コードを読みこむ' }); $('.btn', z.body).onclick = () => { if (G.importSave($('textarea', z.body).value)) { toast(`読みこみました（${G.count()}人）`); z.shut(); app.refresh(); } else { sfx.ng(); toast('コードが正しくないようです'); } }; }
-    if (a === 'reset' && await confirmSheet('はじめからやり直す', `会った<b>${G.count()}人</b>、コイン、対抗戦の記録がすべて消えます。元にはもどせません。`, 'すべて消す')) { G.reset(); toast('はじめからになりました'); app.refresh(); }
+    if (a === 'reset' && await confirmSheet('はじめからやり直す', `会った<b>${G.count()}人</b>、コイン、対抗戦と冒険の記録がすべて消えます。元にはもどせません。`, 'すべて消す')) { G.reset(); toast('はじめからになりました'); app.refresh(); }
   });
 }

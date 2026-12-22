@@ -14,6 +14,7 @@ function noise({ t = 0, d = .1, v = .2, f = 2000, q = 1, type = 'bandpass', to, 
   const c = ctx(); if (!c) return; const s = c.currentTime + t, n = c.createBufferSource(), b = c.createBiquadFilter(), g = c.createGain(); n.buffer = nb; n.loop = true; b.type = type; b.frequency.setValueAtTime(f, s); if (to) b.frequency.exponentialRampToValueAtTime(to, s + d); b.Q.value = q;
   g.gain.setValueAtTime(.0001, s); g.gain.exponentialRampToValueAtTime(v * lv, s + a); g.gain.exponentialRampToValueAtTime(.0001, s + a + d); n.connect(b); b.connect(g); g.connect(out); n.start(s, Math.random() * .8); n.stop(s + a + d + .02);
 }
+export { tone, noise }; export const audio = (make = true) => { if (!make && !ac) return null; const c = make ? ctx() : on ? ac : null; return c && { ac: c, out }; }; // 冒険の音楽でも使う
 const bell = (f, t, v = .2, d = 1.9) => { [[1, 1], [2.01, .42], [3.02, .2], [4.24, .12], [5.4, .05]].forEach(([m, k]) => tone(f * m, { t, d: d / Math.sqrt(m), v: v * k, a: .006 })); };
 const vibes = (f, t, v = .2, d = .9) => { tone(f, { t, d, v }); tone(f * 4, { t, d: d * .25, v: v * .22 }); };
 const buzz = p => { try { if (sfx.vib && navigator.userActivation?.hasBeenActive !== false) navigator.vibrate?.(p); } catch { /* 非対応 */ } };

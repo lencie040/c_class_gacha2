@@ -21,6 +21,7 @@ export const icon = { // 線の絵文字がわりの小さな図
   gacha: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10.5"/><path d="M3.6 13.2c3 1.6 6.6 2.3 10.4 2.3s7.400-.7 10.400-2.300"/><path class="f" d="M3.700 15.300A10.500 10.500 0 0 0 24.300 15.300c-3 1.500-6.600 2.200-10.300 2.200s-7.300-.7-10.300-2.200z"/></svg>',
   class: '<svg viewBox="0 0 28 28"><path class="f" d="M4 5h20v5H4z"/><path d="M4 5h20v5H4zM4 15h5v4H4zM11.500 15h5v4h-5zM19 15h5v4h-5zM5.500 22.500h2M13 22.500h2M20.500 22.500h2"/></svg>',
   match: '<svg viewBox="0 0 28 28"><path class="f" d="M7 4.500l15 5.500-15 5.500z"/><path d="M7 3v22M7 4.500l15 5.500-15 5.500"/></svg>',
+  adv: '<svg viewBox="0 0 28 28"><path class="f" d="M14 3.500l9 3v7c0 5.500-3.700 9-9 11-5.300-2-9-5.500-9-11v-7z"/><path d="M14 3.500l9 3v7c0 5.500-3.700 9-9 11-5.300-2-9-5.500-9-11v-7zM10 18l7.500-8.500M9.500 13.500l5 4.500"/></svg>',
   album: '<svg viewBox="0 0 28 28"><path class="f" d="M5 4h4v20H5z"/><path d="M5 4h18v20H5zM9 4v20M13 9h6v6h-6zM13 18.500h6"/></svg>',
   menu: '<svg viewBox="0 0 28 28"><path d="M6 8h16M6 14h16M6 20h16"/></svg>',
 };
