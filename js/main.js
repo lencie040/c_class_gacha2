@@ -74,7 +74,7 @@ async function play(times, drag = false) {
     $('#flash').className = 's' + s; await new Promise(r => setTimeout(r, calm() ? 0 : 130)); setTimeout(() => { $('#flash').className = 'end'; }, 60); again = await reveal.show(res, { fast });
   } catch (e) { console.error(e); }
   $('#flash').className = ''; scene.speed = 1; scene.clearDesk(); scene.refill(); scene.lean(true); busy = false; document.body.classList.remove('playing'); drawWish(); drawTop(); fit();
-  if (again) return play(10); if (res.some(r => r.wished)) toast('指名した子が来ました。次の子を指名できます', { act: 'えらぶ', on: () => go('album', { wish: 1 }) }); else if (first) toast(`C組に<b>${G.S.seats.filter(x => x != null).length}人</b>そろいました`, { act: '席を見る', on: () => go('class'), ms: 6000 });
+  if (again) return play(10); if (res.some(r => r.wished)) toast('指名した子が来ました。次の子を指名できます', { act: 'えらぶ', on: () => go('album', { wish: 1 }) }); else if (first) toast(`C組の席に<b>${G.S.seats.filter(x => x != null).length}人</b>つきました`, { act: '席を見る', on: () => go('class'), ms: 6000 });
 }
 
 /* つまみをなぞって回す・横になぞってマシンを変える */

@@ -79,7 +79,8 @@ export function createGame({ chars, groups }, store) {
 
     /* ----- 指名 ----- */
     price: (n = S.wish?.n) => R.wish.price[by.get(n)?.s] || 0,
-    setWish(n) { S.wish = n == null ? null : { n, pt: Math.min(S.wish?.pt || 0, G.price(n)) }; G.commit(); },
+    carry: n => Math.floor(Math.min(S.wish?.pt || 0, G.price(n)) / 2), // 相手を変えるときに引きつげるゲージ（半分まで。貯めておいて新しい子をすぐ呼ぶことはできない）
+    setWish(n) { S.wish = n == null ? null : { n, pt: G.carry(n) }; G.commit(); },
     wishUp(v) { if (S.wish) S.wish.pt = Math.min(G.price(), S.wish.pt + v); },
 
     /* ----- 日直：日付で決まる2人（みんな同じ） ----- */

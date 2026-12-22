@@ -106,9 +106,9 @@ export function createScene(el, { sfx = {}, still = false } = {}) {
   const dg = new T.BufferGeometry(); dg.setAttribute('position', new T.BufferAttribute(dp, 3)); const dust = new T.Points(dg, new T.PointsMaterial({ color: look.win, size: .055, transparent: true, opacity: .55, depthWrite: false, blending: T.AdditiveBlending, map: tex(canvas(32, 32, x => { const g = x.createRadialGradient(16, 16, 0, 16, 16, 16); g.addColorStop(0, '#fff'); g.addColorStop(1, 'transparent'); x.fillStyle = g; x.fillRect(0, 0, 32, 32); })) })); S.add(dust);
 
   /* カメラ */
-  const view = { y: 3.6, d: 30, px: 60 }, now = { y: 3.6, d: 30, x: 0, z: 0, shake: 0 }, par = { x: 0, y: 0, tx: 0, ty: 0 }; let W = 1, H = 1, pad = { top: 60, bottom: 200 };
+  const FINE = [2, 1.4, 1]; let coarse = 0; const view = { y: 3.6, d: 30, px: 60 }, now = { y: 3.6, d: 30, x: 0, z: 0, shake: 0 }, par = { x: 0, y: 0, tx: 0, ty: 0 }; let W = 1, H = 1, pad = { top: 60, bottom: 200 };
   function layout(p) {
-    if (p) pad = p; W = el.clientWidth || innerWidth; H = el.clientHeight || innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
+    if (p) pad = p; W = el.clientWidth || innerWidth; H = el.clientHeight || innerHeight; R.setPixelRatio(Math.min(devicePixelRatio || 1, FINE[coarse])); R.setSize(W, H, false); cam.aspect = W / H; cam.updateProjectionMatrix();
     const free = Math.max(160, H - pad.top - pad.bottom), need = 7.75; view.px = Math.min(free / need, W * .72 / 3.4); view.d = H / view.px / 2 / Math.tan(cam.fov * Math.PI / 360) + 1.4; view.y = 3.72 + (pad.top + free / 2 - H / 2) / view.px;
     if (!busy) { now.y = view.y; now.d = view.d; } const bw = Math.min(30, Math.max(7.2, W / view.px * (view.d + 7) / view.d * (W > H ? .86 : .985))); const sig = [W, H, pad.top, pad.bottom, pad.left, pad.right].join(); if (sig !== boardSig && !busy) { boardSig = sig; boardW = bw; drawBoard(); } const hw = Math.min(2.6, W / view.px / 2 * .82); desk.box.x0 = -hw; desk.box.x1 = hw; dirty = 3;
   }
@@ -120,14 +120,15 @@ export function createScene(el, { sfx = {}, still = false } = {}) {
   function place() { const sh = now.shake; cam.position.set(now.x + par.x * .55 + (Math.random() - .5) * sh, now.y + now.d * .075 + par.y * .3 + (Math.random() - .5) * sh, now.d + now.z); cam.lookAt(now.x * .6, now.y, 0); cam.updateMatrixWorld(); }
 
   /* 動きの時間割 */
-  let dirty = 3, busy = false, on = true, last = 0, idle = 0; const acts = new Set();
+  let dirty = 3, busy = false, on = true, last = 0, idle = 0, many = 0, slow = 0; const acts = new Set();
   const tween = (ms, f, e = ease) => new Promise(res => { const a = { t: 0, ms: still ? 1 : ms, f, e, res }; acts.add(a); });
   const wait = ms => tween(ms, () => {});
   function frame_(t) {
     requestAnimationFrame(frame_); if (!on || document.hidden) { last = t; return; }
-    const dt = Math.min(.05, (t - last) / 1000 || .016); let act = acts.size > 0;
-    for (const a of [...acts]) { a.t += dt * 1000 * speed; const k = Math.min(1, a.t / a.ms); a.f(a.e(k), k); if (k >= 1) { acts.delete(a); a.res(); } }
-    if (inside.awake) { inside.step(dt); inView.draw(inside); act = true; } if (desk.n && desk.awake) { desk.step(dt); deskView.draw(desk, held); act = true; }
+    const real = Math.min(.25, (t - last) / 1000 || .016), dt = Math.min(.05, real), n = Math.min(3, Math.ceil(real / .034)); let act = acts.size > 0; // 描画が遅い端末でも、時間どおりに進める
+    for (const a of [...acts]) { a.t += real * 1000 * speed; const k = Math.min(1, a.t / a.ms); a.f(a.e(k), k); if (k >= 1) { acts.delete(a); a.res(); } }
+    if (inside.awake) { for (let i = 0; i < n; i++) inside.step(real / n); inView.draw(inside); act = true; } if (desk.n && desk.awake) { for (let i = 0; i < n; i++) desk.step(real / n); deskView.draw(desk, held); act = true; }
+    if (act && t - last < 300 && ++many) { if (t - last > 42) slow++; if (many >= 40) { if (slow > 24 && coarse < 2) { coarse++; R.setPixelRatio(Math.min(devicePixelRatio || 1, FINE[coarse])); R.setSize(W, H, false); if (coarse === 2) S.traverse(o => { if (o.isLight) o.castShadow = false; }); dirty = 3; } many = slow = 0; } } // 重い端末では、絵の細かさを下げて動きを優先
     const dx = par.tx - par.x, dy = par.ty - par.y; if (Math.abs(dx) + Math.abs(dy) > .002) { par.x += dx * .06; par.y += dy * .06; act = true; }
     if (act) { idle = 0; dirty = Math.max(dirty, 1); } else { idle += dt; if (N && idle < 90 && t - last > 30) dirty = Math.max(dirty, 1); else if (!dirty) return; }
     last = t; for (let i = 0; i < N; i++) { dp[i * 3] += (dv[i][0] - .4) * dt * .12; dp[i * 3 + 1] += (dv[i][1] - .55) * dt * .14; if (dp[i * 3 + 1] < 0) dp[i * 3 + 1] = 9; if (dp[i * 3] > 6) dp[i * 3] = -6; } dg.attributes.position.needsUpdate = true;
