@@ -1,0 +1,29 @@
+# 3時間ごとに各グループのキャラと絵を取りこむ
+name: キャラデータの更新
+on:
+  schedule: [{ cron: '23 */3 * * *' }]
+  workflow_dispatch:
+    inputs:
+      all: { description: '絵を全部確認し直す', type: boolean, default: false }
+permissions: { contents: write }
+concurrency: { group: update, cancel-in-progress: false }
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-audit --no-fund sharp@0.35
+      - run: node scripts/update.mjs ${{ inputs.all && '--images-all' || '' }}
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+      - name: 変わったときだけ保存
+        run: |
+          git add data thumbs
+          git diff --cached --quiet && exit 0
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "キャラデータを更新"
+          git pull --rebase
+          git push
