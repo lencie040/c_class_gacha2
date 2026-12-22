@@ -45,6 +45,10 @@
 <div id="rv" class="rv" hidden></div>
 <div id="toasts"></div>
 <noscript><p style="padding:24px">C組ガチャは、JavaScriptをオンにすると遊べます。</p></noscript>
+<script>
+// 電波が悪くて始まらないときに、読みこみ直すボタンを出す
+setTimeout(function w() { var b = document.body, p; if (b.classList.contains('ready')) return; p = document.createElement('div'); p.className = 'stuck'; p.innerHTML = '<p>読みこみに時間がかかっています。</p><button class="btn s" onclick="location.reload()">もう一度読みこむ</button>'; b.appendChild(p); }, 12000);
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -13,6 +13,7 @@ ul{list-style:none;padding:0} img,svg{display:block} h1,h2,h3{line-height:1.35;f
 :focus-visible{outline:3px solid #2f86cb;outline-offset:2px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 svg{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.stuck{position:fixed;left:50%;bottom:calc(var(--nav) + 90px);z-index:60;transform:translateX(-50%);display:grid;justify-items:center;gap:10px;width:max-content;max-width:88vw;padding:16px 22px 20px;border-radius:14px;background:#fffaf0;color:#29264a;font-weight:700;box-shadow:0 0 0 1.5px #c99632,0 8px 24px #101a4a55} .ready .stuck{display:none}
 .lore{font-family:var(--mk);font-weight:700;color:var(--ivory);text-shadow:0 0 14px #ffe39a88,0 2px 3px #0a1a4080}
 
 /* 押しボタン（金ぶちの宝石）・ラベル・コイン */
