@@ -1,4 +1,4 @@
-// 遊びの中身（画面には触らない）。セーブデータと、ガチャ・指名・なかよし度・編成・対抗戦の計算
+// 遊びの中身（画面には触らない）。セーブデータと、ガチャ・指名・なかよし度・編成・闘技場の計算
 import { RULES as R, EVENTS, THEMES, FOES, COND } from './rules.js';
 const KEY = 'cgacha2_save';
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
@@ -25,13 +25,13 @@ export function createGame({ chars, groups }, store) {
       for (const [k, o] of Object.entries(S.own)) if (!Array.isArray(o) || !(o[0] > 0)) delete S.own[k]; else S.own[k] = [o[0] | 0, Math.min(R.bond.max, num(o[1], 0)), o[2] === 2 ? 2 : o[2] ? 1 : 0, num(o[3], 0)];
       S.coins = Math.max(0, num(S.coins, 0) | 0); S.pity = num(S.pity, 0); S.grade = Math.max(1, num(S.grade, 1) | 0);
       S.seats = Array.from({ length: R.seats }, (_, i) => (S.seats?.[i] != null && S.own[S.seats[i]] && by.has(S.seats[i]) ? S.seats[i] : null));
-      if (S.wish && !by.has(S.wish.n)) S.wish = null; if (S.cup && !(S.cup.rounds?.length === R.rounds && S.cup.rounds.every(r => r.ev.every(e => by.has(e.foe))))) S.cup = null;
+      if (S.wish && !by.has(S.wish.n)) S.wish = null; if (S.cup && !(S.cup.rounds?.length === R.rounds && S.cup.rounds.every(r => r.ev.every(e => by.has(e.foe))))) S.cup = null; S.cup?.rounds.forEach((r, i) => { if (/^\d年.組$|^生徒会$|中$/.test(r.foe)) r.foe = FOES[0][i]; }); // 前の世界で始めた大会の、相手の名前
       return S;
     },
     reset() { S = fresh(); G.commit(); },
 
     /* ----- コイン ----- */
-    tick(now = Date.now()) { // 自然回復と、その日最初のボーナス。もらえた日直ボーナスを返す
+    tick(now = Date.now()) { // 自然回復と、その日最初のボーナス。もらえたボーナスを返す
       const step = R.coins.regenMin * 6e4; let got = 0, ch = false;
       if (S.regen > now) S.regen = now;
       if (S.coins < R.coins.regenMax) { const k = Math.floor((now - S.regen) / step); if (k > 0) { S.coins = Math.min(R.coins.regenMax, S.coins + k); S.regen += k * step; ch = true; } } else S.regen = now;
@@ -83,28 +83,28 @@ export function createGame({ chars, groups }, store) {
     setWish(n) { S.wish = n == null ? null : { n, pt: G.carry(n) }; G.commit(); },
     wishUp(v) { if (S.wish) S.wish.pt = Math.min(G.price(), S.wish.pt + v); },
 
-    /* ----- 日直：日付で決まる2人（みんな同じ） ----- */
+    /* ----- 助っ人：日付で決まる2人（みんな同じ） ----- */
     duty(day = dayKey()) { if (dutyMemo?.day === day) return dutyMemo.l; const l = chars.map(c => [hash(day + ':' + c.n), c]).sort((a, b) => a[0] - b[0]); const a = l.find(x => x[1].i)[1]; dutyMemo = { day, l: [a, l.find(x => x[1] !== a)[1]] }; return dutyMemo.l; },
 
     /* ----- 能力 ----- */
     stats(n, lv = S.own[n] ? G.lv(n) : 1) { const k = 1 + (lv - 1) * R.bond.perLv; return by.get(n).p.map(v => Math.round(v * k)); },
     fit: (n, e, lv) => { const s = G.stats(n, lv); return EVENTS[e].w.reduce((a, w, i) => a + w * s[i], 0); },
     members() { const m = S.seats.filter(n => n != null); for (const c of G.duty()) if (!m.includes(c.n)) m.push(c.n); return m; },
-    bestSeats(theme) { // おまかせ編成：行事の種目に強い順に、種目が偏らないように選ぶ
+    bestSeats(theme) { // おまかせ編成：大会の種目に強い順に、種目が偏らないように選ぶ
       const evs = theme ? theme.ev : EVENTS.map((_, i) => i), own = G.owned(), got = new Set(), lists = evs.map(e => own.map(n => [G.fit(n, e), n]).sort((a, b) => b[0] - a[0]));
       for (let d = 0; got.size < Math.min(R.seats, own.length); d++) for (const l of lists) { if (got.size >= R.seats) break; const x = l.find(y => !got.has(y[1])); if (x) got.add(x[1]); }
       return [...got];
     },
 
-    /* ----- 対抗戦 ----- */
+    /* ----- 闘技場 ----- */
     foeTarget: (grade, k) => R.foe.base + R.foe.grade * (grade - 1) + R.foe.round * k,
     traits(c) { const t = [['g' + c.g, groups[c.g].name + 'の子']]; if (c.m) t.push(['m' + c.m, c.m + '月生まれ']); for (const x of c.t || []) t.push(['t' + x, `「${x}」の子`]); const r = rowOf(c); if (r) t.push(['r' + r, `名前が${r}行`]); return t; },
     hasTrait: (c, k) => G.traits(c).some(t => t[0] === k),
     makeEvent(e, target, r) { const base = pick(chars.filter(c => c.s >= 2), r), cand = [base, ...Array.from({ length: 14 }, () => pick(chars, r))]; const best = cand.map(c => [Math.abs(G.fit(c.n, e, 3) - target), c]).sort((a, b) => a[0] - b[0])[0][1]; return { e, foe: best.n, fs: Math.round(target + (r() * 2 - 1) * R.foe.swing) }; },
     get cur() { return C(); },
-    nextTheme() { if (!THEMES[S.next]) { S.next = pick(THEMES.map((_, i) => i).filter(i => i !== S.lastTheme)); G.save(); } return S.next; }, // 次の行事は先に分かる（編成を合わせられる）
+    nextTheme() { if (!THEMES[S.next]) { S.next = pick(THEMES.map((_, i) => i).filter(i => i !== S.lastTheme)); G.save(); } return S.next; }, // 次の大会は先に分かる（編成を合わせられる）
     startCup(grade = S.grade, r = Math.random) {
-      grade = Math.min(S.grade, Math.max(1, grade)); const ti = G.nextTheme(), theme = THEMES[ti], names = grade <= 3 ? FOES[0].map(x => (x === '生徒会' ? x : grade + '年' + x)) : [...FOES[1]].sort(() => r() - .5).slice(0, 5), mem = G.members();
+      grade = Math.min(S.grade, Math.max(1, grade)); const ti = G.nextTheme(), theme = THEMES[ti], names = grade <= 3 ? FOES[0] : [...FOES[1]].sort(() => r() - .5).slice(0, 5), mem = G.members();
       const rounds = Array.from({ length: R.rounds }, (_, k) => { const pool = [...theme.ev].sort(() => r() - .5).slice(0, R.events); return { foe: names[k], ev: pool.map(e => { const x = G.makeEvent(e, G.foeTarget(grade, k), r); if (r() < .4 && mem.length) { const t = pick(G.traits(by.get(pick(mem, r))), r); x.b = t[0]; x.bl = t[1]; } return x; }), me: [], res: [] }; });
       S.cup = { theme: ti, grade, k: 0, rounds, used: [], seed: Math.floor(r() * 1e9), got: { coin: 0, wish: 0 } }; S.lastTheme = ti; S.next = null; G.commit(); return S.cup;
     },

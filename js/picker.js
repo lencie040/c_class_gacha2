@@ -1,4 +1,4 @@
-// メンバーをえらぶ一覧（席・対抗戦で使う）
+// メンバーをえらぶ一覧（円卓・闘技場で使う）
 import { $, esc, face, stars, sheet } from './ui.js';
 export function pick(app, { title, sub = '', head = '', items, onpick, onhead }) {
   const { G, sfx } = app, gs = [...new Set(items.map(x => G.by.get(x.n).g))].sort((a, b) => a - b); let q = '', g = -1, shown = 0, list = [];

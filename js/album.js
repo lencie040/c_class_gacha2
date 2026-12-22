@@ -1,9 +1,9 @@
-// アルバム：全キャラの一覧。だれを指名するかもここでえらぶ
+// 図鑑：全キャラの一覧。だれを指名するかもここでえらぶ
 import { $, $$, esc, card } from './ui.js';
 import { kana } from './game.js';
 export function mount(root, app) {
   const { G, sfx } = app, f = { g: -1, s: 0, own: 'all', sort: 'no', q: '' }; let list = [], shown = 0, wish = false;
-  root.innerHTML = `<div class="al"><header class="al-h"><h1>アルバム</h1><p class="al-n"></p><span class="bar"><i></i></span></header><p class="al-w" hidden>会いたい子をえらんで「指名する」を押してください</p>
+  root.innerHTML = `<div class="al"><header class="al-h"><h1>図鑑</h1><p class="al-n"></p><span class="bar"><i></i></span></header><p class="al-w" hidden>会いたい子をえらんで「指名する」を押してください</p>
   <div class="al-f"><input class="inp" type="search" placeholder="名前・読みでさがす" aria-label="名前・読みでさがす"><div class="chips gr"><button class="chip" data-g="-1">ぜんぶ</button>${G.groups.map((g, i) => `<button class="chip" data-g="${i}" style="--c:${esc(g.color)}">${esc(g.name)}</button>`).join('')}</div>
   <div class="al-r"><div class="chips ss">${[5, 4, 3, 2, 1].map(s => `<button class="chip" data-s="${s}" aria-label="★${s}だけ">★${s}</button>`).join('')}</div><select data-k="own" aria-label="しぼりこみ"><option value="all">みんな</option><option value="own">会った子</option><option value="not">まだの子</option><option value="fresh">新着</option><option value="shiny">色違い</option></select><select data-k="sort" aria-label="ならび順"><option value="no">番号順</option><option value="star">★が高い順</option><option value="kana">五十音順</option><option value="bond">なかよし順</option><option value="seq">来た順</option></select></div></div>
   <p class="al-c"></p><div class="al-g"></div><i class="al-e"></i></div>`;

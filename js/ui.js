@@ -1,4 +1,4 @@
-// 画面の共通部品：絵のマス・写真カード・お知らせ・シート（下から出る紙）
+// 画面の共通部品：絵のマス・人物カード・お知らせ・シート（下から出る紙）
 export const $ = (q, p = document) => p.querySelector(q);
 export const $$ = (q, p = document) => [...p.querySelectorAll(q)];
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -6,7 +6,7 @@ export const node = html => { const t = document.createElement('template'); t.in
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 export const src = (c, big, shiny) => { const x = shiny && (c.x?.i || c.x?.u) ? c.x : c; return x.i ? `thumbs/${x.i}${big ? '-l' : ''}.webp` : x.u || ''; };
 export const preload = (c, big, shiny) => { const u = src(c, big, shiny); if (!u) return Promise.resolve(); const i = new Image(); i.src = u; return Promise.race([i.decode?.().catch(() => {}) ?? Promise.resolve(), new Promise(r => setTimeout(r, 3000))]); };
-/* 絵のマス。絵がない子は、黒板に書いた漢字 */
+/* 絵のマス。絵がない子は、魔法陣にうかぶ漢字 */
 export function face(c, { big = false, shiny = false, lazy = true, cls = '' } = {}) {
   const u = src(c, big, shiny), holo = shiny ? ` holo${c.x?.i || c.x?.u ? ' own' : ''}` : '';
   return `<span class="ph${u ? '' : ' no'}${c.c && u ? ' cut' : ''}${holo} ${cls}" style="--a:${esc(c.a)}">${u ? `<img src="${esc(u)}" alt=""${lazy ? ' loading="lazy"' : ''} decoding="async" draggable="false" data-k="${esc(c.k)}">` : `<b>${esc(c.k)}</b>`}</span>`;
@@ -18,11 +18,11 @@ export function card(c, { own = true, shiny = false, tag = '', sub = '', lazy = 
 }
 export const coin = n => `<i class="cn" aria-hidden="true"></i>${n}`;
 export const icon = { // 線の絵文字がわりの小さな図
-  gacha: '<svg viewBox="0 0 28 28"><circle cx="14" cy="14" r="10.5"/><path d="M3.6 13.2c3 1.6 6.6 2.3 10.4 2.3s7.400-.7 10.400-2.300"/><path class="f" d="M3.700 15.300A10.500 10.500 0 0 0 24.300 15.300c-3 1.500-6.600 2.200-10.300 2.200s-7.300-.7-10.300-2.200z"/></svg>',
-  class: '<svg viewBox="0 0 28 28"><path class="f" d="M4 5h20v5H4z"/><path d="M4 5h20v5H4zM4 15h5v4H4zM11.500 15h5v4h-5zM19 15h5v4h-5zM5.500 22.500h2M13 22.500h2M20.500 22.500h2"/></svg>',
-  match: '<svg viewBox="0 0 28 28"><path class="f" d="M7 4.500l15 5.500-15 5.500z"/><path d="M7 3v22M7 4.500l15 5.500-15 5.500"/></svg>',
-  adv: '<svg viewBox="0 0 28 28"><path class="f" d="M14 3.500l9 3v7c0 5.500-3.700 9-9 11-5.300-2-9-5.500-9-11v-7z"/><path d="M14 3.500l9 3v7c0 5.500-3.700 9-9 11-5.300-2-9-5.500-9-11v-7zM10 18l7.500-8.500M9.500 13.500l5 4.500"/></svg>',
-  album: '<svg viewBox="0 0 28 28"><path class="f" d="M5 4h4v20H5z"/><path d="M5 4h18v20H5zM9 4v20M13 9h6v6h-6zM13 18.500h6"/></svg>',
+  gacha: '<svg viewBox="0 0 28 28"><circle class="f" cx="14" cy="11.500" r="8"/><path d="M14 3.500a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM8 24.500h12M9.500 21l-1.500 3.500M18.500 21l1.500 3.500M14 7.500l1.200 2.800 2.800 1.200-2.800 1.200-1.200 2.800-1.200-2.800-2.800-1.200 2.800-1.200z"/></svg>',
+  class: '<svg viewBox="0 0 28 28"><path class="f" d="M5 24V11h3.500v3h3.700v-3h3.600v3h3.700v-3H23v13z"/><path d="M5 24V11h3.500v3h3.700v-3h3.600v3h3.700v-3H23v13zM11.500 24v-4a2.500 2.500 0 0 1 5 0v4M14 11V3.500l5 2-5 2"/></svg>',
+  match: '<svg viewBox="0 0 28 28"><path d="M4.500 4.500l14 14M23.500 4.500l-14 14M14.500 21.500l6.500-6.500M7 15l6.500 6.500M19 19l4.500 4.500M9 19l-4.500 4.500M4.500 4.500l4 .8M23.500 4.500l-4 .8"/></svg>',
+  adv: '<svg viewBox="0 0 28 28"><path class="f" d="M3.500 7l7-2.500 7 2.500 7-2.500v17l-7 2.500-7-2.500-7 2.500z"/><path d="M3.500 7l7-2.500 7 2.500 7-2.500v17l-7 2.500-7-2.500-7 2.500zM10.500 4.500v4M10.500 13v8.500M17.500 7v5M17.500 17v7M6.500 13.500q4-4 7.500 0t7.500-1"/></svg>',
+  album: '<svg viewBox="0 0 28 28"><path class="f" d="M5 4h4v20H5z"/><path d="M5 4h18v20H5zM9 4v20M16 7.500l1.500 3.500 3.500 1.500-3.500 1.500-1.500 3.500-1.500-3.500-3.500-1.500 3.500-1.500zM13 20.500h6"/></svg>',
   menu: '<svg viewBox="0 0 28 28"><path d="M6 8h16M6 14h16M6 20h16"/></svg>',
 };
 /* お知らせ */

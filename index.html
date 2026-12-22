@@ -4,20 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>C組ガチャ</title>
-<meta name="description" content="教室のガチャマシンをまわすと、転校生がやってくる。集めた子でC組をつくって、行事でほかのクラスと対決しよう。">
-<meta name="theme-color" content="#24493d">
+<meta name="description" content="空にうかぶ神殿の召喚器をまわすと、仲間が召喚される。集めた子でギルド「C組」をつくって、闘技場で競い、空の島々を冒険しよう。">
+<meta name="theme-color" content="#2c5b9b">
 <link rel="icon" href="img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta property="og:type" content="website">
 <meta property="og:title" content="C組ガチャ">
-<meta property="og:description" content="まわすと、転校生がやってくる。集めた子でC組をつくって、行事で対決！">
+<meta property="og:description" content="まわすと、仲間が召喚される。ギルド「C組」をつくって、空の島々を冒険！">
 <meta property="og:url" content="https://lencie040.github.io/c_class_gacha2/">
 <meta property="og:image" content="https://lencie040.github.io/c_class_gacha2/img/ogp.jpg">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Yusei+Magic&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <link rel="stylesheet" href="css/pages.css">
 <link rel="stylesheet" href="css/adv.css">
@@ -29,7 +29,7 @@
 <body data-tab="gacha">
 <canvas id="view" aria-hidden="true"></canvas>
 <header class="top">
-  <button class="plate" id="plate" aria-label="C組の座席表"><b>C組</b></button>
+  <button class="plate" id="plate" aria-label="ギルドC組"><b>C組</b></button>
   <nav class="nav" id="nav" aria-label="メニュー"></nav>
   <button class="coin" id="coin"><i class="cn" aria-hidden="true"></i><b></b><small></small></button>
   <button class="ic" id="menu" aria-label="設定とあそびかた"></button>
@@ -37,9 +37,9 @@
 <main>
   <section class="pg" id="p-gacha" aria-label="ガチャ"></section>
   <section class="pg" id="p-class" aria-label="C組" hidden></section>
-  <section class="pg" id="p-match" aria-label="対抗戦" hidden></section>
+  <section class="pg" id="p-match" aria-label="闘技場" hidden></section>
   <section class="pg" id="p-adv" aria-label="冒険" hidden></section>
-  <section class="pg" id="p-album" aria-label="アルバム" hidden></section>
+  <section class="pg" id="p-album" aria-label="図鑑" hidden></section>
 </main>
 <div id="flash" aria-hidden="true"></div>
 <div id="rv" class="rv" hidden></div>
