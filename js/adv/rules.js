@@ -1,6 +1,7 @@
-// 冒険のルール。数字はここを変えるだけで調整できます。ここの数字は、ガチャ・C組・闘技場には影響しません。
+// 冒険のルール。数字はここを変えるだけで調整できます。
 export const ADV = {
-  cap: 50,                                   // レベルの上限
+  cap: 50, step: 5, max: 100,                // レベルの上限。覚醒1回で step ずつ、max まで上がる
+  wake: [10, 16, 24, 34, 46, 60, 76, 94, 114, 136], // 覚醒に使う「覚醒の星」（1回目〜10回目）
   plus: 5, plusRate: .05,                    // 凸の最大数と、1凸ごとに上がる全ステータス
   grow: .12,                                 // レベル1つごとの伸び
   gap: .035, gapMax: [.4, 1.8],             // レベルの差1つごとに、与える・受けるダメージが変わる割合と、その下限・上限
@@ -15,6 +16,7 @@ export const ADV = {
   mob: { hp: 330, atk: 12.5, de: 11, boss: 1.15 }, // 敵の強さのもと（bossはボスのHPの倍率）
   reward: { boss: 14, quest: 1, questBoss: 8 }, // 経験値：ボスは雑魚の何体ぶんか、やることを達成したときのおまけ
 };
+export const capOf = aw => Math.min(ADV.max, ADV.cap + ADV.step * (aw || 0)); // 覚醒した回数から、いまのレベル上限
 export const TIERS = [['', ''], ['銅', '#b5713a'], ['銀', '#8c99a8'], ['金', '#d79a00'], ['紅', '#e0588a'], ['虹', '#7b61d9']], tierOf = lv => (lv >= ADV.cap ? 5 : Math.min(4, Math.floor(lv / 10))); // レベル10ごとに、足もとの台座が豪華になる
 export const POWERS = ['HP', 'こうげき', 'まもり', 'まほう', 'ささえ', 'はやさ'];
 /* 役割：いちばん高い能力で決まる。at=通常攻撃 [間隔, 威力, 射程, 範囲]、mix=攻撃に使う能力の割合 */
@@ -51,9 +53,9 @@ export const roleOf = c => c.p.indexOf(Math.max(...c.p));
 export const growth = lv => 1 + ADV.grow * (lv - 1);
 export const mobExp = lv => 10 * growth(lv);
 export const need = lv => Math.round((ADV.kills[0] + ADV.kills[1] * lv) * mobExp(lv)); // 次のレベルまでに必要な経験値
-const TOTAL = [0, 0]; for (let l = 1; l < ADV.cap; l++) TOTAL[l + 1] = TOTAL[l] + need(l);
-export const total = lv => TOTAL[Math.min(ADV.cap, lv)];
-export function level(xp) { let l = 1; while (l < ADV.cap && xp >= TOTAL[l + 1]) l++; const a = TOTAL[l], b = l < ADV.cap ? TOTAL[l + 1] - a : 1; return { lv: l, now: l < ADV.cap ? xp - a : 1, need: b, k: l < ADV.cap ? (xp - a) / b : 1 }; }
+const TOTAL = [0, 0]; for (let l = 1; l < ADV.max; l++) TOTAL[l + 1] = TOTAL[l] + need(l);
+export const total = lv => TOTAL[Math.min(ADV.max, lv)];
+export function level(xp) { let l = 1; while (l < ADV.max && xp >= TOTAL[l + 1]) l++; const a = TOTAL[l], b = l < ADV.max ? TOTAL[l + 1] - a : 1; return { lv: l, now: l < ADV.max ? xp - a : 1, need: b, k: l < ADV.max ? (xp - a) / b : 1 }; }
 /* 6つのステータス（レベル・凸こみ） */
 export function powers(c, lv, plus = 0) {
   const avg = c.p.reduce((a, b) => a + b, 0) / 6, k = growth(lv) * ADV.star[c.s] * (1 + ADV.plusRate * plus), q = c.p.map(v => Math.min(1.6, Math.max(.6, (v / avg) ** .6)));
@@ -90,4 +92,3 @@ export const MOBS = {
   ghost: M('やみのゴースト', 1, 1.2, .75, 3.8, 9, .8, 2.7, [{ k: 'fan', m: 1.2, len: 4.8, a: 1, w: .75, cd: 2.8, el: 'yami' }], { fly: .7 }),
   dragon: M('魔竜ガルドレイク', 26, 1.3, 1.2, 3.4, 14, 2.8, 6, [{ k: 'line', m: 1.6, r: 1.8, len: 15, w: 1, cd: 3.2 }, { k: 'fan', m: 1.5, len: 9, a: 1.1, w: 1.05, cd: 5 }, { k: 'rain', m: 1.1, r: 2, n: 9, w: 1.1, cd: 8 }, { k: 'ring', m: 1.4, r: 11, in: 4, w: 1.5, cd: 12 }], { boss: 1, fly: .5 }),
 };
-export const HARD = { from: 52, step: 2, hp: .85, atk: 1.2, rise: .05 }; // 竜の試練：全部クリアしたあとの、どこまでも強くなるボス

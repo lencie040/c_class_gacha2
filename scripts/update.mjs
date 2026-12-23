@@ -80,7 +80,7 @@ const cell = (row, c, sep = '') => [].concat(c || []).map(k => row[k] || '').fil
 const COLOR = { 赤: '#e5483a', 橙: '#f08a2c', 黄: '#f2c230', 緑: '#4aa860', 青: '#3b8fd0', 水: '#5cc3e8', 紫: '#8f6be0', 桃: '#f083ac', 茶: '#a8703e', 白: '#d9dce2', 黒: '#4b4a55', 灰: '#9a9ca6', 金: '#d8a52a', 銀: '#aab4c0' };
 const wordColor = w => { if (/^#[0-9a-f]{6}$/i.test(w)) return w.toLowerCase(); for (const ch of [...String(w || '')].reverse()) if (COLOR[ch]) return COLOR[ch]; return ''; };
 function build(s, raw) {
-  const find = s.illust ? illustMap(s, raw.illust) : () => '', C = s.cols, seen = new Set(), list = [], shiny = new Map();
+  const find = s.illust ? illustMap(s, raw.illust) : () => '', C = s.cols, seen = new Set(), list = [];
   let i = 0;
   for (const row of rowsOf(raw)) {
     const name = row[C.name]?.replace(/　/g, ' ').trim(); if (!name) continue; i++;
@@ -89,7 +89,6 @@ function build(s, raw) {
     const st = s.stats.map(k => { const v = [].concat(k).map(x => num(row[x])); return v.reduce((a, b) => a + b, 0) / v.length; });
     const pad = /^\d+$/.test(no) ? [2, 3, 4].map(w => no.padStart(w, '0')) : [];
     const img = imgUrl(row[C.img]) || find([no, name, ...pad]);
-    if (s.shiny && no.endsWith(s.shiny)) { shiny.set(no.slice(0, -s.shiny.length), { name: name.split(s.shiny).join('').trim(), img }); continue; }
     if (!st.every(Number.isFinite) || !st.some(v => v > 0)) continue;
     while (seen.has(no)) no += '_'; seen.add(no);
     const rank = s.rankStar ? parseInt(row[C.rank]?.normalize('NFKC').match(/\d+/)?.[0] || 0, 10) : 0;
@@ -99,7 +98,7 @@ function build(s, raw) {
     if (!Number.isFinite(total)) total = rawSt.reduce((a, b) => a + b, 0);
     const parts = name.split(/\s+/), info = s.info.map(([l, c, sep, unit]) => [l, cell(row, c, sep)]).filter(x => x[1]).map(([l, v]) => [l, l === '身長' && /^[\d.]+$/.test(v) ? v + 'cm' : v]);
     if (s.rankLabel && s.rankLabel[rank]) info.unshift(['ランク', s.rankLabel[rank]]); else if (s.rankStarName && row[C.rank]) info.unshift(['ランク', row[C.rank]]);
-    list.push({ id: s.id + ':' + no, no, name, yomi: (row[C.yomi] || '').replace(/　/g, ' ').trim(), star, lead: row['リーダー'] === '1', st, total, kanji: (C.kanji && row[C.kanji]) || (parts[1] || parts[0]).charAt(0),
+    list.push({ id: s.id + ':' + no, no, name, yomi: (row[C.yomi] || '').replace(/　/g, ' ').trim(), star, lead: row['リーダー'] === '1', st, total, kanji: (C.kanji && row[C.kanji]) || [...(parts[1] || parts[0])][0],
       color: wordColor(row[C.color]), img, tags: [...new Set((s.tags || []).flatMap(k => (row[k] || '').split(s.tagSplit || /\n/)).map(x => x.trim()).filter(x => x && x !== '-'))].slice(0, 3),
       month: parseInt((row[C.birthday] || '').normalize('NFKC').match(/(\d+)\s*[月/]/)?.[1] || 0, 10), info, rawSt: s.raw.map((k, j) => [k, rawSt[j]]), totalLabel: s.totalLabel });
   }
@@ -118,9 +117,8 @@ function build(s, raw) {
     for (let t = 0; t < 4 && free.length; t++) { const sum = free.reduce((a, k) => a + w[k], 0), over = free.filter(k => left * w[k] / sum > 125 || left * w[k] / sum < 10); if (!over.length || t === 3) { free.forEach(k => { c.p[k] = left * w[k] / sum; }); break; }
       for (const k of over) { c.p[k] = left * w[k] / sum > 125 ? 125 : 10; } left -= over.reduce((a, k) => a + c.p[k], 0); free = free.filter(k => !over.includes(k)); }
     c.p = c.p.map(v => Math.round(Math.min(125, Math.max(10, v))));
-    const sh = shiny.get(c.no); if (sh) c.shiny = sh;
   }
-  for (const c of list) if (HIDE.includes(c.id + '#')) { c.img = ''; if (c.shiny) c.shiny.img = ''; }
+  for (const c of list) if (HIDE.includes(c.id + '#')) c.img = '';
   return list.filter(c => !HIDE.includes(c.id));
 }
 
@@ -164,14 +162,13 @@ for (const [g, s] of sources.entries()) {
   l.forEach(c => { c.g = g; }); all.push(...l); console.log(`${s.id}: ${l.length}人`);
 }
 if (all.length + kept.length < 500) throw new Error('キャラが少なすぎるので中止（取得先の形式が変わった可能性）');
-const book = await images(new Set(all.flatMap(c => [c.img, c.shiny?.img]).filter(Boolean)), kept.flatMap(c => [c.i, c.x?.i]).filter(Boolean).map(i => i.split('-')[0]));
+const book = await images(new Set(all.map(c => c.img).filter(Boolean)), kept.map(c => c.i).filter(Boolean).map(i => i.split('-')[0]));
 // 番号の台帳：一度つけた番号は変えない（セーブデータがこの番号で覚えているため）
 const ids = readJSON('data/ids.json', { ids: [], added: {} }), at = new Map(ids.ids.map((x, i) => [x, i])), first = !ids.ids.length;
 for (const c of all) { if (!at.has(c.id)) { at.set(c.id, ids.ids.length); ids.ids.push(c.id); if (!first) ids.added[c.id] = today; } c.n = at.get(c.id); }
 fs.writeFileSync('data/ids.json', JSON.stringify(ids).replace(/","/g, '",\n"') + '\n');
 const pic = u => { const b = u && book[urlKey(u)]; return b ? { i: `${urlKey(u)}-${b.v}`, r: b.r, ...(b.c && { c: 1 }) } : u ? { u } : {}; };
-const chars = all.map(c => { const b = c.img && book[urlKey(c.img)]; return { n: c.n, g: c.g, no: c.no, name: c.name, yomi: c.yomi, s: c.star, k: c.kanji, a: b?.a || c.color || sources[c.g].color, p: c.p, ...pic(c.img), ...(c.tags.length && { t: c.tags }), ...(c.month && { m: c.month }), ...(ids.added[c.id] && { d: ids.added[c.id] }),
-  ...(c.shiny && { x: { name: c.shiny.name, ...pic(c.shiny.img) } }) }; });
+const chars = all.map(c => { const b = c.img && book[urlKey(c.img)]; return { n: c.n, g: c.g, no: c.no, name: c.name, yomi: c.yomi, s: c.star, k: c.kanji, a: b?.a || c.color || sources[c.g].color, p: c.p, ...pic(c.img), ...(c.tags.length && { t: c.tags }), ...(c.month && { m: c.month }), ...(ids.added[c.id] && { d: ids.added[c.id] }) }; });
 const out = (f, v) => { if (JSON.stringify(readJSON(f, null)) !== JSON.stringify(v)) fs.writeFileSync(f, JSON.stringify(v).replace(/\},\{/g, '},\n{') + '\n'); };
 chars.push(...kept); chars.sort((a, b) => a.g - b.g);
 out('data/chars.json', { groups: sources.map(({ id, name, color, site }) => ({ id, name, color, site })), chars });

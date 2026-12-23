@@ -14,7 +14,7 @@ export const sources = [
     illust: { repo: 'lencie040/oc_zukan', branch: 'main', path: 'illust' },
     cols: { no: '全界番号', name: 'キャラ名', yomi: 'キャラ名読み', birthday: '誕生日', total: '合計種族値', kanji: '漢字', rank: '最大ランク(並び替え用)', color: 'カラー1' },
     stats: ['H', 'A', 'B', 'C', 'D', 'S'], raw: ['H', 'A', 'B', 'C', 'D', 'S'], totalLabel: '合計種族値',
-    exclude: [/^EV/i, /\[覚醒\]/], shiny: '[CC]',
+    exclude: [/^EV/i, /\[覚醒\]/, /\[CC\]$/],
     rankStar: r => (r >= 10 ? 5 : r === 9 ? 4 : r >= 7 ? 3 : r >= 5 ? 2 : r >= 1 ? 1 : 0),
     rankLabel: ['', 'E', 'D', 'C', 'B', 'A', 'S', 'SS', 'SSS', 'Z', 'ZZ', 'ZZZ'],
     tags: ['タイプ'], tagSplit: /[／/・,、]/,

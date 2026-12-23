@@ -1,8 +1,7 @@
 // 召喚された仲間の登場。空に魔法陣が開いて、光の文字で名前がつづられる
-import { ADV } from './adv/rules.js';
+import { ADV, ROLES, ELEMENTS, roleOf, elementOf } from './adv/rules.js';
 import { $, $$, esc, src, preload, card, stars, calm, node } from './ui.js';
 import { paintSky } from './rune.js';
-import { STATS } from './rules.js';
 
 /* 光の粉・羽根・星くず */
 export class FX {
@@ -39,15 +38,15 @@ export function createReveal(root, { G, sfx, info, openStudent }) {
   addEventListener('resize', () => { if (!root.hidden) { const a = art; art = -1; paint(a); fx.size(); } });
 
   async function wipe() { if (!stage.firstChild) return; if (calm() || skipping) { stage.innerHTML = ''; return; } sfx.gale(); gale.classList.add('on'); stage.classList.add('wipe'); const t = performance.now(); await new Promise(r => { const f = () => (performance.now() - t < 330 ? requestAnimationFrame(f) : r()); f(); }); gale.classList.remove('on'); stage.innerHTML = ''; stage.classList.remove('wipe'); }
-  const artHTML = (c, shiny) => { const u = src(c, true, shiny), s2 = src(c, false, shiny); return u ? `<div class="rv-art ${c.c ? 'cut' : 'print'}${shiny ? ' holo' + (c.x?.i || c.x?.u ? ' own' : '') : ''}"><div class="in"><img src="${esc(u)}" alt="" style="--r:${c.r || .75};background-image:url(${esc(s2)})" draggable="false">${c.c ? '' : '<i class="m a"></i><i class="m b"></i>'}</div></div>` : `<div class="rv-art word${shiny ? ' holo' : ''}"><div class="in"><b>${esc(c.k)}</b></div></div>`; };
+  const artHTML = c => { const u = src(c, true), s2 = src(c, false); return u ? `<div class="rv-art ${c.c ? 'cut' : 'print'}"><div class="in"><img src="${esc(u)}" alt="" style="--r:${c.r || .75};background-image:url(${esc(s2)})" draggable="false">${c.c ? '' : '<i class="m a"></i><i class="m b"></i>'}</div></div>` : `<div class="rv-art word"><div class="in"><b>${esc(c.k)}</b></div></div>`; };
 
   async function write(el, step) { // 1文字ずつ書く
     const l = $$('i', el), stick = node('<span class="rv-stick"></span>'); if (!calm()) stage.append(stick);
     for (const i of l) { i.classList.add('w'); if (hurry) continue; const b = i.getBoundingClientRect(); stick.style.transform = `translate(${b.left + b.width * .2}px,${b.top + b.height * .2}px)`; sfx.glint(); await nap(step * .5); stick.style.transform = `translate(${b.right - b.width * .1}px,${b.bottom - b.height * .15}px)`; fx.dust(b.left + b.width / 2, b.bottom, 4); await nap(step * .5); } stick.remove();
   }
   async function one(r, i, total) {
-    const c = G.by.get(r.n), s = c.s, big = s >= 4 || r.wished || r.shiny, len = Math.max(4, [...c.name].length - (c.name.includes(' ') ? .5 : 0)), g = G.groups[c.g]; hurry = false; paint(s === 5 ? 1 : 0); fx.clear(); stage.className = `rv-stage s${s}${big ? ' big' : ''}`; stage.style.setProperty('--a', c.a);
-    const [inf] = await Promise.all([Promise.race([info(), new Promise(f => setTimeout(f, 200))]), preload(c, true), r.shiny && preload(c, true, true)]), quote = inf?.[c.n]?.f.find(x => x[0] === 'ひとこと')?.[1] || '';
+    const c = G.by.get(r.n), s = c.s, big = s >= 4 || r.wished, len = Math.max(4, [...c.name].length - (c.name.includes(' ') ? .5 : 0)), g = G.groups[c.g]; hurry = false; paint(s === 5 ? 1 : 0); fx.clear(); stage.className = `rv-stage s${s}${big ? ' big' : ''}`; stage.style.setProperty('--a', c.a);
+    const [inf] = await Promise.all([Promise.race([info(), new Promise(f => setTimeout(f, 200))]), preload(c, true)]), quote = inf?.[c.n]?.f.find(x => x[0] === 'ひとこと')?.[1] || '';
     if (big && !calm()) { // 前ぶれ
       const w = r.wished ? '指名した子が来ました' : s === 5 ? '伝説の光が、降りてくる' : s === 4 ? '大きな力が、近づいてくる' : 'ふしぎな光が…'; stage.innerHTML = `<div class="rv-call"><b aria-hidden="true"></b><p>${[...w].map((x, k) => `<i style="--i:${k}">${x}</i>`).join('')}</p></div>`;
       if (s === 5) sfx.oracle(); else if (s === 4 || r.wished) sfx.omen(); else sfx.sparkle(); await nap(s === 5 ? 2500 : 1350); if (!hurry) { stage.innerHTML = '<div class="rv-flash"></div>'; sfx.whoosh(); await nap(170); }
@@ -59,20 +58,19 @@ export function createReveal(root, { G, sfx, info, openStudent }) {
     if (big) { const b = a.getBoundingClientRect(); setTimeout(() => fx.burst(b.left + b.width / 2, b.top + b.height * .5, s === 5 ? 44 : 30, s === 5 ? ['#ffb3cd', '#ffe27a', '#a5e0ff', '#b9f5dc'] : s === 4 ? ['#ffe27a', '#fff'] : ['#9fd6ef', '#fff'], b.width * .34, b.width * .95), 60); sfx.ta(); if (s === 5) (fx.fall('p', 46, ['#fff', '#fff4d6', '#ffe0ee'], 5), fx.fall('c', 40, ['#ffe27a', '#fff', '#a5e0ff', '#ffb3cd'], 5)); else if (s === 4) fx.fall('c', 54, ['#ffe27a', '#ffb3cd', '#a5e0ff', '#fff'], 1.6); }
     await nap(big ? 330 : 190); const nm = $('.rv-name', stage); await write(nm, Math.min(130, 760 / len)); if (hurry) $$('i', nm).forEach(x => x.classList.add('w'));
     for (let k = 0; k < s; k++) { $$('.rv-st i', stage)[k].classList.add('w'); sfx.star(k); await nap(70); } stage.classList.add('done'); if (r.isNew) sfx.seal(); await nap(160);
-    if (r.shiny) { await nap(420); const f = node('<div class="rv-flash"></div>'); stage.append(f); sfx.up(); sfx.sparkle(); $('.rv-art', stage).outerHTML = artHTML(c, true).replace('rv-art ', 'rv-art re '); stage.append(node(`<p class="rv-shiny">色違い</p>`)); live.textContent = `${c.name}の色違いを手に入れました`; await nap(260); f.remove(); }
     hurry = false; if (!skipping) { await nap(big ? 450 : 60); hurry = false; await tap(); }
   }
-  const note = (r, c) => (r.isNew ? `<div class="rv-note"><b class="stamp">新しい仲間</b><span>団員番号 ${G.seatNo(c.n)}番${G.S.seats.includes(c.n) ? '・円卓につきました' : ''}<small>とくい ${c.p.map((v, k) => [v, STATS[k]]).sort((x, y) => y[0] - x[0]).slice(0, 2).map(([v, k]) => `${k} <b>${v}</b>`).join('　')}</small></span></div>` : `<div class="rv-note"><b class="stamp b">再会</b><span class="gl"><span>なかよし度 <b>Lv.${1 + Math.floor(r.bond.to / 25)}</b>${r.bond.up ? '<em>アップ</em>' : ''}</span><span class="bar"><i style="--f:${r.bond.from}%;--v:${r.bond.to}%"></i></span></span><span class="tt">冒険<b>${r.times - 1 > ADV.plus ? '凸最大' : r.times - 1 + '凸'}</b></span></div>`);
+  const note = (r, c) => (r.isNew ? `<div class="rv-note"><b class="stamp">新しい仲間</b><span>団員番号 ${G.seatNo(c.n)}番<small>${ROLES[roleOf(c)].k}・${ELEMENTS[elementOf(c)].k}属性　${ROLES[roleOf(c)].txt}</small></span></div>` : `<div class="rv-note"><b class="stamp b">再会</b><span class="gl"><span>なかよし度 <b>${r.bond.to}</b>${r.bond.max ? '<em>最大！</em>' : ''}</span><span class="bar"><i style="--f:${r.bond.from}%;--v:${r.bond.to}%"></i></span></span><span class="tt">冒険<b>${r.times - 1 > ADV.plus ? '凸最大' : r.times - 1 + '凸'}</b></span></div>`);
 
   function summary(list, again) { // 10人ぶんのまとめ
     skipB.hidden = true; hint.classList.remove('on'); fx.clear(); paint(list.some(r => r.s === 5) ? 1 : 0); stage.className = 'rv-stage sum'; const news = list.filter(r => r.isNew).length;
-    stage.innerHTML = `<div class="rv-sum"><h2 class="lore">召喚された仲間</h2><p class="lore sub">新しい子 ${news}人${news < list.length ? `・再会 ${list.length - news}人` : ''}</p><div class="rv-grid">${list.map((r, i) => { const c = G.by.get(r.n); const tag = r.shiny ? '色違い' : r.wished ? '指名' : r.isNew ? '新入り' : '', p = r.times - 1, dup = !tag && p <= ADV.plus; return `<div style="--i:${i}"${dup ? ' class="dp"' : ''}>${card(c, { shiny: r.shiny, lazy: false, tag: dup ? p + '凸' : tag, sub: r.isNew ? '' : `<span class="pc-b">なかよし${r.bond.to >= 100 ? 'MAX' : ' ' + r.bond.to}</span>` })}</div>`; }).join('')}</div><div class="row"><button class="btn w" data-x="0">もどる</button><button class="btn" data-x="1"${G.S.coins < 10 ? ' disabled' : ''}>もう10回まわす</button></div></div>`;
+    stage.innerHTML = `<div class="rv-sum"><h2 class="lore">召喚された仲間</h2><p class="lore sub">新しい子 ${news}人${news < list.length ? `・再会 ${list.length - news}人` : ''}</p><div class="rv-grid">${list.map((r, i) => { const c = G.by.get(r.n); const tag = r.wished ? '指名' : r.isNew ? '新入り' : '', p = r.times - 1, dup = !tag && p <= ADV.plus; return `<div style="--i:${i}"${dup ? ' class="dp"' : ''}>${card(c, { tight: G.tight(r.n), lazy: false, tag: dup ? p + '凸' : tag, sub: r.isNew ? '' : `<span class="pc-b">なかよし${r.bond.to >= 100 ? 'MAX' : ' ' + r.bond.to}</span>` })}</div>`; }).join('')}</div><div class="row"><button class="btn w" data-x="0">もどる</button><button class="btn" data-x="1"${G.S.coins < 10 ? ' disabled' : ''}>もう10回まわす</button></div></div>`;
     sfx.ta(); return new Promise(r => { stage.onclick = e => { const p = e.target.closest('.pc'), b = e.target.closest('[data-x]'); if (p) openStudent(+p.dataset.n); if (b) { sfx.tap(); stage.onclick = null; r(b.dataset.x === '1'); } }; });
   }
   return {
     async show(list, { fast = false } = {}) { // 戻り値 true なら「もう10回」
       root.hidden = false; root.classList.remove('out'); fx.size(); skipping = fast && list.length > 1; skipB.hidden = list.length < 2; const n = list.length; let again = false;
-      for (let i = 0; i < n; i++) { const r = list[i]; if (skipping && !(r.s >= 4 || r.wished || r.shiny)) continue; const was = skipping; skipping = false; await one(r, i, n); if (was) skipping = true; await wipe(); }
+      for (let i = 0; i < n; i++) { const r = list[i]; if (skipping && !(r.s >= 4 || r.wished)) continue; const was = skipping; skipping = false; await one(r, i, n); if (was) skipping = true; await wipe(); }
       if (n > 1) again = await summary(list); root.classList.add('out'); await new Promise(r => setTimeout(r, calm() ? 0 : 240)); root.hidden = true; stage.innerHTML = ''; fx.clear(); return again;
     },
   };

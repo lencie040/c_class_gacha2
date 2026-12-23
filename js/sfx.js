@@ -25,7 +25,7 @@ export const sfx = {
   click() { if (every('click', 28)) { noise({ d: .022, v: .26, f: 2300, q: 3 }); tone(310, { d: .03, v: .09, type: 'square' }); buzz(6); } },
   clunk() { noise({ d: .09, v: .34, f: 520, q: 1.4 }); tone(118, { d: .13, v: .3, to: 70 }); buzz(18); },
   rattle(k) { if (every('rattle', 34)) { const f = 1300 + Math.random() * 1500; noise({ d: .035, v: .05 + k * .16, f, q: 5 }); tone(f * .42, { d: .03, v: .03 + k * .05, type: 'triangle' }); } },
-  clack(k) { if (every('clack', 44)) { noise({ d: .045, v: .08 + k * .3, f: 1100 + Math.random() * 500, q: 3 }); tone(420 + Math.random() * 120, { d: .05, v: .04 + k * .12, type: 'triangle' }); if (k > .4) buzz(8); } },
+  clack(k = .5) { if (every('clack', 44)) { noise({ d: .045, v: .08 + k * .3, f: 1100 + Math.random() * 500, q: 3 }); tone(420 + Math.random() * 120, { d: .05, v: .04 + k * .12, type: 'triangle' }); if (k > .4) buzz(8); } },
   slide() { noise({ d: .42, v: .16, f: 420, to: 900, q: .8 }); }, drop() { noise({ d: .06, v: .22, f: 700, q: 2 }); }, coinUp() { tone(1500, { d: .09, v: .05 }); },
   coin() { [2093, 2794].forEach((f, i) => tone(f, { t: i * .05, d: .22, v: .11, type: 'triangle' })); noise({ t: .1, d: .05, v: .16, f: 3400, q: 4 }); },
   lift() { tone(420, { d: .28, v: .1, to: 900, type: 'triangle' }); }, pop() { noise({ d: .07, v: .42, f: 1500, q: .9 }); tone(300, { d: .1, v: .3, to: 820 }); buzz(24); },

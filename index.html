@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>C組ガチャ</title>
-<meta name="description" content="空にうかぶ神殿の召喚器をまわすと、仲間が召喚される。集めた子でギルド「C組」をつくって、闘技場で競い、空の島々を冒険しよう。">
+<meta name="description" content="空にうかぶ神殿の召喚器をまわすと、仲間が召喚される。集めた子とギルド「C組」をつくって、空の島々を冒険しよう。迷宮・塔・魔王に、毎日いどめる。">
 <meta name="theme-color" content="#2c5b9b">
 <link rel="icon" href="img/favicon.png" type="image/png">
 <link rel="apple-touch-icon" href="img/icon-180.png">
@@ -26,18 +26,16 @@
 <link rel="modulepreload" href="vendor/three.js">
 <link rel="preload" href="data/chars.json" as="fetch" crossorigin>
 </head>
-<body data-tab="gacha">
+<body data-tab="adv">
 <canvas id="view" aria-hidden="true"></canvas>
 <header class="top">
-  <button class="plate" id="plate" aria-label="ギルドC組"><b>C組</b></button>
+  <button class="plate" id="plate" aria-label="ギルドの掲示板"><b>C組</b></button>
   <nav class="nav" id="nav" aria-label="メニュー"></nav>
   <button class="coin" id="coin"><i class="cn" aria-hidden="true"></i><b></b><small></small></button>
   <button class="ic" id="menu" aria-label="設定とあそびかた"></button>
 </header>
 <main>
-  <section class="pg" id="p-gacha" aria-label="ガチャ"></section>
-  <section class="pg" id="p-class" aria-label="C組" hidden></section>
-  <section class="pg" id="p-match" aria-label="闘技場" hidden></section>
+  <section class="pg" id="p-gacha" aria-label="ガチャ" hidden></section>
   <section class="pg" id="p-adv" aria-label="冒険" hidden></section>
   <section class="pg" id="p-album" aria-label="図鑑" hidden></section>
 </main>
